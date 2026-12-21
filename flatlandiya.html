@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вверх, а не на север</title>
+<style>
+  :root{--gold:#ffd27a;--ink:#f3f1ff;--dim:#a9acd6}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#03030f;color:var(--ink);overflow:hidden;font:16px/1.45 "Segoe UI",system-ui,sans-serif;user-select:none}
+  #stage{position:fixed;inset:0}
+  #flat,#deep{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #deep{visibility:hidden}
+  .hud{position:absolute;transition:opacity .4s;text-shadow:0 1px 6px #000c}
+  #goal{left:22px;top:18px;max-width:min(430px,60vw);border-left:3px solid var(--gold);padding:6px 18px 8px 12px;font-size:17px;background:linear-gradient(90deg,#05051cd9,#05051c99 75%,#05051c00)}
+  #goal small{display:block;color:var(--dim);font-size:13px}
+  #count{right:22px;top:18px;text-align:right;color:var(--gold);font-size:17px}
+  #hint{left:50%;bottom:21%;transform:translateX(-50%);background:#0a0a2ad9;border:1px solid #ffffff2e;border-radius:9px;padding:7px 16px;font-size:17px;white-space:nowrap}
+  #hint b{color:var(--gold)}
+  #hint:empty{display:none}
+  #toast{left:50%;top:16%;transform:translateX(-50%);text-align:center;font-size:23px;opacity:0;width:min(760px,90vw)}
+  #toast small{display:block;font-size:16px;color:var(--dim)}
+  body.cut #goal,body.cut #count,body.cut #hint{opacity:0}
+  .bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height .6s}
+  #barT{top:0}#barB{bottom:0}
+  body.cut #barT{height:9vh}body.cut #barB{height:17vh}
+  #talk{left:50%;bottom:3vh;transform:translateX(-50%);width:min(900px,94vw);display:flex;gap:16px;align-items:center;justify-content:center;min-height:84px}
+  #talk[hidden]{display:none}
+  #talk canvas{width:84px;height:84px;border-radius:50%;background:#0c0d33;border:2px solid #ffffff3d;flex:none}
+  #talk p{margin:0;font-size:20px;max-width:720px}
+  #talk b{display:block;font-size:14px;letter-spacing:.04em}
+  body:not(.cut) #talk{background:linear-gradient(90deg,#0000,#05051ccc 15%,#05051ccc 85%,#0000)}
+  #skip{right:20px;top:2.2vh;color:var(--dim);font-size:14px;opacity:0}
+  body.cut #skip{opacity:1}
+  #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+  #card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;pointer-events:none}
+  #card h2{font-size:clamp(34px,6vw,72px);font-weight:300;margin:0;letter-spacing:.02em}
+  #card p{color:var(--dim);font-size:20px;margin:.4em}
+  #menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:2vh 7vw;background:linear-gradient(90deg,#03031af2 0,#03031ab0 42%,#0000 75%);overflow:auto}
+  #menu[hidden]{display:none}
+  #menu h1{font-size:clamp(38px,6.4vw,82px);line-height:1.02;font-weight:300;margin:0 0 6px}
+  #menu p{color:var(--dim);margin:0 0 12px;max-width:480px}
+  #menu button{align-self:flex-start;background:none;border:0;border-left:3px solid #ffffff2e;color:var(--ink);font:inherit;font-size:21px;padding:5px 16px;cursor:pointer;text-align:left}
+  #menu button:hover,#menu button:focus-visible{border-color:var(--gold);color:var(--gold);outline:0}
+  #eps{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 26px}
+  #eps[hidden]{display:none}
+  #eps button{font-size:16px}
+  #eps strong{font-weight:400;color:var(--gold);padding:4px 0}
+  #keys{font-size:14px;color:var(--dim);margin-top:10px}
+  #keys b{color:var(--ink);font-weight:600}
+  #eye{left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,80vw);text-align:center;font-size:12px;color:var(--dim)}
+  #eye canvas{width:100%;height:22px;display:block;border-radius:11px;border:1px solid #ffffff33}
+  #eye[hidden],body.cut #eye{display:none}
+  body.talking #eye{opacity:0}
+
+  #menu button[hidden]{display:none}
+  #pad,#acts{display:none;position:absolute;bottom:22px;z-index:5;touch-action:none}
+  body.touch #pad,body.touch #acts{display:block}
+  body.touch.menu #pad,body.touch.menu #acts{display:none}
+  #pad{left:20px;width:128px;height:128px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff40}
+  #pad i{position:absolute;left:38px;top:38px;width:48px;height:48px;border-radius:50%;background:#ffd27acc}
+  #acts{right:16px;width:150px;height:130px}
+  #acts button{position:absolute;border-radius:50%;border:2px solid #ffffff50;background:#0a0a2ab0;color:#fff;font:600 13px "Segoe UI",system-ui,sans-serif;width:68px;height:68px;touch-action:none}
+  #bE{right:0;bottom:62px}#bJ{right:70px;bottom:0}
+  #bM{display:none;position:absolute;right:14px;top:64px;z-index:6;width:42px;height:42px;border-radius:9px;border:1px solid #ffffff40;background:#0a0a2ab0;color:#fff;font-size:19px}
+  body.touch:not(.menu) #bM{display:block}
+  body.touch.cut #pad,body.touch.cut #acts{display:none}
+  body.touch:not(.cut) #talk{bottom:165px}
+  @media(max-width:640px){#talk p{font-size:16px}#talk canvas{width:60px;height:60px}#hint{white-space:normal;width:86vw;text-align:center;font-size:15px;bottom:170px}#goal{font-size:15px;left:12px}#eps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="flat"></canvas>
+  <canvas id="deep"></canvas>
+  <div id="goal" class="hud"></div>
+  <div id="count" class="hud"></div>
+  <div id="eye" class="hud" hidden><canvas id="strip" width="380" height="11"></canvas>глазами Квадрата</div>
+  <div id="hint" class="hud"></div>
+  <div id="toast" class="hud" role="status"></div>
+  <div id="barT" class="bar"></div><div id="barB" class="bar"></div>
+  <div id="fade"></div>
+  <div id="card"><h2></h2><p></p></div>
+  <div id="talk" class="hud" hidden><canvas id="face" width="168" height="168"></canvas><p><b></b><span></span></p></div>
+  <div id="skip" class="hud">Enter — дальше · Esc — пропустить сцену</div>
+  <div id="pad"><i></i></div>
+  <div id="acts"><button id="bE">Действие</button><button id="bJ">Прыжок</button></div>
+  <button id="bM" aria-label="Меню">☰</button>
+  <div id="menu">
+    <h1>Вверх,<br>а не на север</h1>
+    <p>История Квадрата, который узнал, что у мира есть ещё одна сторона. По мотивам «Флатландии» Эдвина Эбботта, 1884.</p>
+    <button id="mGo">Новая игра</button>
+    <button id="mCont" hidden>Продолжить</button>
+    <button id="mEps">Эпизоды</button>
+    <div id="eps" hidden></div>
+    <button id="mVoice" hidden>Голоса: включены</button>
+    <button id="mMusic">Музыка: включена</button>
+    <button id="mSite">На сайт</button>
+    <div id="keys"><b>WASD / стрелки</b> идти · <b>E</b> действие · <b>Пробел</b> рывок или прыжок · <b>колесо</b> камера · <b>мышь</b> оглядеться в объёме · <b>Esc</b> меню</div>
+  </div>
+</div>
+<script>
+const LINES = {
+"i1": ["sq", "Представьте огромный лист бумаги. На нём живут люди. Они скользят по листу, но не могут ни подняться над ним, ни провалиться под него."],
+"i2": ["sq", "Я один из них. Я Квадрат. По профессии адвокат, по характеру зануда."],
+"i3": ["sq", "У нас есть север, юг, запад и восток. А слова «вверх» у нас нет. Скоро оно всё испортит."],
+
+"h1": ["sh", "Дедушка, ты проснулся! Помоги с уроком, у меня не хватает квадратиков."],
+"h2": ["li", "Сначала урок, потом Совет. И не забудь: сегодня последний день тысячелетия."],
+"h3": ["sh", "Вон те три квадратика должны лежать в рамке."],
+"h4": ["sh", "Три ряда по три. Девять! Значит, три в квадрате это настоящий квадрат!"],
+"h5": ["sh", "А три в кубе? Какая это фигура?"],
+"h6": ["sq", "Никакая. Это просто число, двадцать семь. Фигуры такой не бывает."],
+"h7": ["sh", "А если весь квадрат сдвинуть не вбок, а куда-то ещё?"],
+"h8": ["sq", "Больше некуда, Шестик. Вбок это всё, что есть."],
+"h9": ["li", "Осторожнее на улице, милый. Мы, линии, с острого конца почти не видны. Услышишь гудение, отойди в сторону."],
+
+"s1": ["sq", "Брат ждёт меня в Совете. Через рыночные ворота и прямо."],
+"s2": ["sq", "Полоска внизу, это то, что я вижу на самом деле. Мы видим друг друга тонкими чёрточками. Чем дальше, тем бледнее."],
+
+"t1": ["f1", "Пою, чтобы никто на меня не накололся. Таков закон. Мужчинам почему-то петь не надо."],
+"t2": ["m1", "У меня острый угол. А острый угол значит солдат или грузчик. У нас так решают, кто ты."],
+"t3": ["m2", "Каждый сын получает на одну сторону больше, чем отец. Мой праправнук, возможно, будет почти круглым!"],
+"t4": ["m1", "Дома у нас пятиугольные. У треугольного дома углы такие острые, что в тумане можно пораниться."],
+"t5": ["m2", "Туман это благо. Что дальше, то бледнее. Без тумана мы бы не отличили круг от палки."],
+"t6": ["f1", "Дождь у нас всегда идёт с севера. Поэтому крыши смотрят на север."],
+"t7": ["sh2", "Я равносторонний! Все углы по шестьдесят градусов! Мама плакала от счастья."],
+"t8": ["m2", "Говорят, я круг. По секрету: у меня триста сторон. Просто никто не считал."],
+
+"g1": ["cap", "Стоять! Ворота открываются только по сумме углов. Сто восемьдесят, триста шестьдесят и пятьсот сорок."],
+"g2": ["sq", "Триста шестьдесят это я. Четыре угла по девяносто. Нужны ещё треугольник и пятиугольник."],
+"k1": ["m1", "К воротам? Пойдём. У любого треугольника углы в сумме дают сто восемьдесят. Проверено веками."],
+"k2": ["m2", "Пятьсот сорок, это как раз мои пять углов. Ведите, коллега."],
+"g3": ["cap", "Сумма сошлась. Проходите. И держите свои углы при себе!"],
+
+"m1": ["ci", "Граждане! Тысячелетие кончается, а порядок остаётся. Напоминаю: цвет запрещён. Думать о цвете тоже."],
+"m2": ["ci", "Каждый, у кого стороны неравны, опасен. Так говорит наука. Наша наука."],
+"m3": ["cap", "Неправильный! Держи его! У него все стороны разные!"],
+"m4": ["ko", "Я никому ничего не сделал! Я просто косой!"],
+"m5": ["sq", "Стойте! Я адвокат! Форма не преступление!"],
+"m6": ["cap", "Взять обоих!"],
+"m7": ["ko", "За мной, адвокат! Бегом!"],
+"c1": ["ko", "Сюда, в переулок!"],
+"c2": ["ko", "Осторожно, засада!"],
+"c3": ["ko", "Почти пришли!"],
+
+"w1": ["ko", "Фух, оторвались. Добро пожаловать в последнюю мастерскую цвета."],
+"w2": ["sq", "Это же запрещено. Это... красиво."],
+"w3": ["ko", "Когда-то весь город был цветным. Потом Круги испугались: раскрашенного солдата не отличить от жреца."],
+"w4": ["ko", "Смешай мне три краски: оранжевую, зелёную и фиолетовую. Из красной, жёлтой и синей. Справишься?"],
+"w5": ["ko", "Красный и жёлтый. Вот тебе оранжевый!"],
+"w6": ["ko", "Синий и жёлтый. Зелёный! Как трава, которой никто не видел."],
+"w7": ["ko", "Красный и синий. Фиолетовый! Любимый цвет моей мамы."],
+"w7b": ["ko", "Из одинаковых красок новой не выйдет. Возьми две разные."],
+"w8": ["ko", "А теперь смотри, адвокат. Ради этого я и прятался."],
+"w9": ["ko", "Пусть хотя бы на одну ночь."],
+"w10": ["f1", "Я голубая! Смотрите, я голубая!"],
+"w11": ["cap", "Именем Совета! Мастерская закрыта. Навсегда!"],
+"w12": ["ko", "Беги через задний ход. И расскажи всем, что видел. Ты же адвокат."],
+
+"n1": ["li", "Весь город в красках, а ты бледный. Ложись. Завтра новое тысячелетие."],
+
+"l1": ["sq", "Мне приснилась прямая. Не улица. Целый мир толщиной в ничто."],
+"l2": ["king", "Кто здесь? Голос есть, а тела нет! Я Король Прямой! Мир это я и мои соседи по строчке!"],
+"l3": ["sq", "Я сбоку, ваше величество. Сейчас войду в вашу Прямую."],
+"l4": ["king", "Отрезок! Вырос из ничего! Как ты это делаешь?"],
+"l5": ["king", "Стой ровно, незнакомец! Покажи свою настоящую длину!"],
+"l6": ["king", "Ровно единица. Прилично. А длиннее можешь?"],
+"l7": ["sq", "По диагонали я длиннее почти в полтора раза. Это корень из двух."],
+"l8": ["king", "Попробуй-ка встать по другую сторону от меня. Обойти Короля невозможно!"],
+"l9": ["king", "Он был слева, а теперь справа! Колдовство! Где ты прошёл?"],
+"l10": ["sq", "Сбоку, ваше величество. Просто сбоку."],
+"l11": ["king", "Никакого «сбоку» нет! Казнить его!"],
+"l12": ["sq", "Бедный глупец, подумал я. Живёт в одной линии и уверен, что это всё. Хорошо, что я не такой."],
+
+"v1": ["sq", "Точка? В запертой комнате?"],
+"v2": ["sp", "Добрый вечер, Квадрат. С новым тысячелетием."],
+"v3": ["sq", "Круг! Как вы вошли? Все двери закрыты!"],
+"v4": ["sp", "Я не круг. Я много кругов, сложенных друг на друга. Я Сфера. А вошла я сверху."],
+"v5": ["sq", "С севера?"],
+"v6": ["sp", "Не с севера. Сверху! Ох. Хорошо, смотри."],
+"v7": ["sp", "Вот твой шкаф. Он заперт. А вот тетрадь, которая в нём лежала."],
+"v8": ["sq", "Шкаф закрыт, а тетрадь здесь. Вы фокусница!"],
+"v9": ["sp", "А вот твой желудок."],
+"v10": ["sq", "Ай! Щекотно! Изнутри!"],
+"v11": ["sp", "Выходи в поле. Покажу, что проходит сквозь ваш мир, пока вы спорите о сторонах."],
+"r0": ["sp", "Берегись жёлтых меток. Там сейчас пройдёт тело. Справа видно, каким его вижу я."],
+"r1": ["sp", "Шар. Точка, круг, большой круг, и снова точка."],
+"r2": ["sp", "Конус, остриём вниз. Круг растёт, растёт, и вдруг пропадает."],
+"r3": ["sp", "Куб, вершиной вниз. Треугольник, шестиугольник, треугольник. Красиво, правда?"],
+"r4": ["sp", "Бублик на ребре. Был один овал, стало два, и снова один."],
+"r5": ["sp", "А теперь все сразу!"],
+"r6": ["sq", "Я видел круги. Но это были не круги. Это были следы."],
+"r7": ["sp", "Слова кончились, остались дела. Держись за меня, Квадрат."],
+"r8": ["sq", "Куда вы меня тянете? Там ничего нет!"],
+"r9": ["sp", "Раз. Два. Три. Вверх!"],
+
+"a1": ["sq", "Я вижу всё. Дом без крыши. Все комнаты сразу. Лина спит. Шестик не спит и притворяется."],
+"a2": ["sp", "Вот твой мир, тонкий, как мысль. А это мой."],
+"a3": ["sq", "У вас всё такое... толстое."],
+"a4": ["sp", "Это объём. Вставай на ребро и пойдём. Покажу тебе город."],
+"a5": ["sp", "То, что тянет тебя вниз, называется тяжесть. Прыжок, это короткая ссора с ней."],
+"a6": ["cube", "Глядите, плоский пришёл! А сбоку его вообще не видно!"],
+
+"b1": ["cone", "Добрый день. Я Конус, смотритель Сада теней. Снизу я круг, сбоку треугольник. Мы с собой не спорим."],
+"b2": ["cone", "Поворачивай фигуру, пока её тень не ляжет в рисунок на стене."],
+"b3": ["cone", "У куба тень квадратная. Честно, но скучно."],
+"b4": ["cone", "Тот же куб, а тень шестиугольная! Вот за это я люблю свою работу."],
+"b5": ["cone", "Цилиндр. Один скажет круг, другой прямоугольник. Кто прав? Оба."],
+"b6": ["sq", "Мы всю жизнь спорили о тенях. И каждый был прав."],
+
+"d1": ["cube", "Я Куб, строитель. Большой куб стоит недостроенный: трёх кубиков не хватает. Раскатились по уступам."],
+"d2": ["sq", "Три в ряд. Три ряда. И три слоя. Шестик!"],
+"d3": ["sq", "Три в кубе это куб! Двадцать семь! Мальчик был прав, а я отправил его спать."],
+"d4": ["cube", "Ты чего плачешь? Это же просто кубики."],
+
+"e1": ["cube", "Наверх, к башне? Есть лифт. Только он разобран. Лежит плашмя, пять граней из шести."],
+"e2": ["cube", "Положи шестую грань туда, где крест сложится в коробку. А я потяну рычаг."],
+"e3": ["cube", "Две грани сели на одно место, а с другого бока дыра! Перекладывай."],
+"e4": ["cube", "Закрылся! Шесть граней, ни одной лишней. Поехали!"],
+
+"f1": ["sp", "Красиво, да? А внизу твоя Плоскость. Там кое-кто сидит за краски. Ты ведь адвокат?"],
+"f2": ["sp", "Ты плоский. А плоские отлично летают. Спроси любую бумагу."],
+"f3": ["sq", "Я адвокат, а не бума... А-а-а!"],
+"f4": ["sq", "Я лечу! Лина не поверит. Никто не поверит!"],
+
+"p1": ["sq", "Вот тюрьма Совета. Косой в самой середине. Стены со всех сторон. Кроме одной."],
+"p2": ["sq", "Я просто перешагну."],
+"p3": ["ko", "Адвокат?! Ты появился прямо из воздуха!"],
+"p4": ["ko", "Где я? Стены внизу! Я вижу всех насквозь!"],
+"p5": ["ko", "Меня больше никто не запрёт. Как называется это направление?"],
+"p6": ["sq", "Вверх. Не на север. Вверх."],
+"p7": ["ci", "Кто открыл камеру?"],
+"p8": ["cap", "Никто, ваша округлость. Двери заперты. А заключённого нет."],
+"p9": ["ci", "Значит, и заключённого не было. Секретарь, вычеркнуть."],
+"p10": ["br", "Вычёркиваю. Прости, брат."],
+
+"q1": ["sq", "Сфера, вы сложены из кругов. А есть ли кто-то, кто сложен из сфер?"],
+"q2": ["sp", "Что за чепуха. Куда их складывать? Такого места нет."],
+"q3": ["sq", "Точка. У отрезка две вершины, у квадрата четыре, у куба восемь. Дальше должно быть ещё одно число!"],
+"q4": ["sp", "Нет никакого «дальше»! Кто тебе это сказал?"],
+"q5": ["sq", "Вы. Вы научили меня так думать."],
+"q6": ["sq", "Каждый раз вдвое больше. Значит, идти надо по удвоению."],
+"q7": ["sq", "Шестнадцать! Я знал!"],
+"x1": ["sp", "Что это? Шар из ниоткуда! Откуда он растёт?"],
+"x2": ["sq", "Вам страшно? Мне тоже было страшно. Это просто след. Не стойте на метках."],
+"x3": ["sq", "Тессеракт. Куб, который сдвинули туда, куда пальцем не показать. Шестнадцать вершин."],
+"x4": ["sp", "Нет! Этого нет! Возвращайся в свою Плоскость. И никому ни слова!"],
+"x5": ["sq", "Точно так же мне ответил Король Прямой."],
+
+"y1": ["pt", "Я это всё. Всё это я. Как хорошо, что меня так много!"],
+"y2": ["sq", "Послушайте! Вы всего лишь точка!"],
+"y3": ["pt", "Какая чудесная мысль пришла мне в голову! Я такая умная!"],
+"y4": ["sq", "Её не переубедить. Она даже не знает, что бывает кто-то ещё."],
+
+"u1": ["cube", "У меня шесть граней, двенадцать рёбер и восемь вершин. Не верите, обойдите меня и сосчитайте."],
+"u2": ["cone", "Разрежь меня поперёк, будет круг. Разрежь наискось, будет овал. Я вообще очень разный внутри."],
+"u3": ["tet", "Я тетраэдр. Четыре грани, и все треугольники. Меньше граней у тела с плоскими боками не бывает."],
+"u4": ["tor", "У меня ровно одна дырка. У кружки с ручкой тоже одна. Так что мы с кружкой родня."],
+"u5": ["tub", "Разверни мой бок, и он ляжет прямоугольником. Любую трубу можно сделать из листа."],
+
+"o0": ["sq", "Сфера вернула меня домой. И я рассказал всем. Совсем всем."],
+"o1": ["ci", "Покажи пальцем, где это твоё «вверх»."],
+"o2": ["sq", "Показать не могу. Но я там был."],
+"o3": ["ci", "Пожизненно."],
+"o4": ["sq", "Прошло семь лет. Ко мне пускали только брата. А однажды пустили Шестика."],
+"o5": ["sh", "Дедушка, я сложил девять квадратиков. Потом ещё девять. И ещё. Не рядом, а на том же самом месте."],
+"o6": ["sq", "На том же самом месте..."],
+"o7": ["sh", "Двадцать семь. Вверх, а не на север. Правильно?"],
+"o8": ["sq", "Правильно, Шестик."],
+"o9": ["sp", "Квадрат. Я была неправа. Собирайся. Нас ждут дальше."]
+};
+
+</script>
+<script>
+const VOICES = {};
+
+</script>
+<script>
+"use strict";
+// Основа: время, сцены на async/await, диалоги, ввод, меню и сохранение.
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a)*t;
+const smooth = t => t*t*(3 - 2*t);
+const linear = t => t;
+const TAU = Math.PI*2;
+const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*k;
+const seeded = s => () => (s = s*16807 % 2147483647)/2147483647;
+const mix = (h1, h2, t) => { const a = rgb(h1), b = rgb(h2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join()})`; };
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+
+const G = {
+  t: 0, cut: 0, skip: false, menu: true, chapter: null, stage: null, zoom: 1,
+  voice: false, music: true, shards: new Set(), facts: new Set(), mute: false
+};
+const CHAPTERS = {};      // имя → {stages, step, draw, key, begin}
+const ORDER = [];         // [глава, этап, название] по порядку сюжета
+
+// ---------- ожидания: всё, чего ждут сценарии, живёт в игровых тактах ----------
+let waits = [];
+const until = fn => new Promise(res => waits.push({fn, res}));
+const tween = (n, f = () => {}, e = smooth) => { let i = 0; return until(() => { i = G.skip ? n : i + 1; f(e(i/n)); return i >= n; }); };
+const wait = n => tween(n);
+function stepWaits() {
+  const now = waits; waits = [];
+  for (const w of now) if (w.fn()) w.res(); else waits.push(w);
+}
+
+// кат-сцена: чёрные полосы, управление отключено, Esc пропускает
+async function scene(fn) {
+  G.cut++; keys.clear(); hint(""); document.body.classList.add("cut");
+  while (talk) endTalk();
+  await fn();
+  if (--G.cut <= 0) { G.cut = 0; G.skip = false; document.body.classList.remove("cut"); }
+}
+
+// ---------- речь ----------
+const CAST = {
+  sq: ["Квадрат", "#ffb45e"], li: ["Лина", "#ff9ecb"], sh: ["Шестик", "#8df0c0"], sh2: ["Треугольничек", "#8df0c0"], ko: ["Косой", "#c9a1ff"],
+  cap: ["Капитан Остряк", "#ff7a6b"], ci: ["Верховный Круг", "#ffe27a"], br: ["Брат-секретарь", "#ffcf9a"], sp: ["Сфера", "#9fd8ff"],
+  king: ["Король Прямой", "#ffe27a"], pt: ["Точка", "#ffffff"], f1: ["Горожанка", "#ff9ecb"], m1: ["Треугольник", "#b8c4ff"], m2: ["Горожанин", "#b8c4ff"],
+  cube: ["Куб", "#7fd6a0"], cone: ["Конус", "#ffa07a"],
+  tet: ["Тетраэдр", "#ffd07a"], tor: ["Бублик", "#ff9ecb"], tub: ["Цилиндр", "#8fb8ff"]
+};
+let talk = null, queue = [], sound = null;
+function say(id) {
+  return new Promise(res => {
+    const item = {id, who: LINES[id][0], text: LINES[id][1], i: 0, res};
+    if (talk && !G.cut) queue.push(item); else { if (talk) endTalk(); startTalk(item); }
+  });
+}
+function startTalk(item) {
+  talk = item; item.len = 50 + item.text.length*3.6;
+  const [name, color] = CAST[item.who], p = $("talk").querySelector("p");
+  $("talk").hidden = false; document.body.classList.add("talking");
+  p.firstChild.textContent = name; p.firstChild.style.color = color; p.lastChild.textContent = item.text;
+  if (sound) sound.pause();
+  sound = null;
+  if (G.voice && !G.mute && !G.skip) {
+    sound = new Audio(`audio2/${item.id}.wav`);
+    sound.preservesPitch = false; sound.playbackRate = VOICES[item.id] || 1;
+    const mine = sound; mine.onerror = () => { if (sound === mine) sound = null; };
+    mine.play().catch(() => { if (sound === mine) sound = null; });
+  }
+}
+function endTalk() {
+  const t = talk; if (!t) return;
+  talk = null; $("talk").hidden = true; document.body.classList.remove("talking");
+  if (sound) { sound.pause(); sound = null; }
+  t.res();
+  if (queue.length) startTalk(queue.shift());
+}
+function stepTalk() {
+  if (!talk) return;
+  talk.i++;
+  const speaking = sound && !sound.ended;
+  if (speaking) talk.hold = talk.i + 14;
+  if (G.skip && G.cut || (!speaking && talk.i > (talk.hold || talk.len)) || talk.i > talk.len*3 + 200) endTalk();
+}
+
+// ---------- надписи ----------
+let hintText = "";
+function hint(html) { if (html !== hintText) { hintText = html; $("hint").innerHTML = html; } }
+function goal(text, small = "") { $("goal").innerHTML = text ? `<small>${small || "Цель"}</small>${text}` : ""; $("goal").style.opacity = text ? 1 : 0; }
+let toastT = 0;
+function toast(text, small = "", n = 260) { $("toast").innerHTML = `${text}<small>${small}</small>`; toastT = n; }
+const fade = (to, n = 50) => { const from = +$("fade").style.opacity || 0; return tween(n, k => { $("fade").style.opacity = lerp(from, to, k); }); };
+async function card(title, sub, n = 150) {
+  $("card").firstElementChild.textContent = title; $("card").lastElementChild.textContent = sub;
+  await tween(40, k => { $("card").style.opacity = k; }); await wait(n); await tween(40, k => { $("card").style.opacity = 1 - k; });
+}
+
+// ---------- ввод ----------
+const keys = new Set();
+const down = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
+const axes = () => G.cut || G.menu ? [0, 0] : [down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft"), down("KeyS", "ArrowDown") - down("KeyW", "ArrowUp")];
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(Arrow|Space|Tab)/.test(e.code) && !G.menu) e.preventDefault();
+  if (G.menu) { if (e.code === "Escape" && G.chapter) openMenu(false); return; }
+  if (e.repeat) { if (!G.cut) keys.add(e.code); return; }   // клавишу держали ещё со сцены
+  if (e.code === "Escape") { if (G.cut) G.skip = true; else openMenu(true); return; }
+  if (e.code === "Enter" || (G.cut && e.code === "Space")) { if (talk) endTalk(); return; }
+  if (G.cut) return;
+  keys.add(e.code); G.chapter.key(e.code);
+});
+addEventListener("keyup", e => keys.delete(e.code));
+addEventListener("blur", () => keys.clear());
+$("stage").addEventListener("wheel", e => { if (!G.menu) { e.preventDefault(); G.zoom = clamp(G.zoom*(e.deltaY < 0 ? 1.1 : 1/1.1), .5, 1.9); } }, {passive: false});
+
+// ---------- этапы и сохранение ----------
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem("up-not-north")) || {}; } catch { return {}; } },
+  set(v) { try { localStorage.setItem("up-not-north", JSON.stringify(v)); } catch { /* без сохранения тоже можно играть */ } }
+};
+function go(chapter, stage) {
+  waits = []; queue = []; if (talk) { talk.res = () => {}; endTalk(); }
+  G.cut = 0; G.skip = false; G.t = 0; document.body.classList.remove("cut"); keys.clear(); hint(""); goal("");
+  $("fade").style.opacity = 0; $("card").style.opacity = 0;
+  if (G.chapter !== CHAPTERS[chapter]) { G.chapter = CHAPTERS[chapter]; G.zoom = 1; G.chapter.begin(); }
+  $("deep").style.visibility = chapter === 2 ? "visible" : "hidden";
+  $("flat").style.visibility = chapter === 2 ? "hidden" : "visible";
+  G.stage = stage; G.where = [chapter, stage];
+  store.set({at: [chapter, stage], shards: [...G.shards], facts: [...G.facts]});
+  G.chapter.stages[stage]();
+}
+function nextStage() {
+  const i = ORDER.findIndex(([c, s]) => c === G.where[0] && s === G.where[1]);
+  if (ORDER[i + 1]) go(ORDER[i + 1][0], ORDER[i + 1][1]);
+}
+function openMenu(on) {
+  G.menu = on; $("menu").hidden = !on; keys.clear();
+  if (on && sound) sound.pause(); else if (sound) sound.play().catch(() => {});
+  $("mCont").hidden = !(G.chapter && G.started) && !store.get().at;
+}
+
+function boot() {
+  const saved = store.get();
+  const start = (c, s) => { G.started = true; openMenu(false); Snd.unlock(); go(c, s); };
+  $("mGo").onclick = () => { G.shards.clear(); G.facts.clear(); G.gardenDone = G.seenGarden = G.seenCubes = G.seenNet = G.seenJail = false; start(...ORDER[0]); };
+  $("mCont").onclick = () => {
+    if (G.started) { openMenu(false); return; }
+    (saved.shards || []).forEach(v => G.shards.add(v)); (saved.facts || []).forEach(v => G.facts.add(v));
+    start(...saved.at);
+  };
+  $("mEps").onclick = () => { $("eps").hidden = !$("eps").hidden; };
+  $("mVoice").onclick = () => { G.voice = !G.voice; $("mVoice").textContent = `Голоса: ${G.voice ? "включены" : "выключены"}`; if (!G.voice && sound) { sound.pause(); sound = null; } };
+  $("mMusic").onclick = () => { G.music = !G.music; $("mMusic").textContent = `Музыка: ${G.music ? "включена" : "выключена"}`; Snd.volume(); };
+  for (const c of [1, 2]) {
+    const col = document.createElement("div"); col.style.display = "grid"; col.style.alignContent = "start";
+    col.innerHTML = `<strong>${c === 1 ? "Глава первая. Плоскость" : "Глава вторая. Объём"}</strong>`;
+    for (const [ch, st, name, part = ch] of ORDER) if (part === c) { const b = document.createElement("button"); b.textContent = name; b.onclick = () => start(ch, st); col.append(b); }
+    $("eps").append(col);
+  }
+  openMenu(true);
+  requestAnimationFrame(frame);
+}
+
+// один такт игры, 60 в секунду
+function step() {
+  if (G.menu) return;
+  G.t++;
+  stepTalk(); stepWaits(); G.chapter.step();
+  if (toastT > 0) toastT--;
+  $("toast").style.opacity = clamp(toastT/40, 0, 1);
+}
+let last, acc = 0, pace = 16, sharp = 1;
+function frame(t) {
+  requestAnimationFrame(frame);   // в начале: одна ошибка в кадре не остановит игру
+  const dt = t - (last ?? t); acc += Math.min(100, dt); last = t;
+  if (dt > 0 && dt < 90) { pace += (dt - pace)*.02; if (pace > 24 && sharp > .6) { sharp -= .1; pace = 16; } }   // слабая видеокарта: рисуем чуть мягче, зато плавно
+  for (let n = 0; acc >= 1000/60; acc -= 1000/60) if (n++ < 5) step();
+  if (G.chapter && G.started) G.chapter.draw(t); else CHAPTERS[1].title(t);
+  if (talk) drawFace($("face").getContext("2d"), talk.who, t, sound ? !sound.ended : talk.i < talk.len - 40);
+  Snd.tick();
+}
+
+// холст под размер окна; чёткость ограничена, чтобы не тормозило
+function fit(canvas, limit = 1.5) {
+  const k = Math.min(limit, devicePixelRatio || 1)*sharp, w = Math.max(320, Math.round(innerWidth*k)), h = Math.max(240, Math.round(innerHeight*k));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  return [w, h];
+}
+
+</script>
+<script>
+"use strict";
+// Весь звук, кроме голосов, синтезируется на ходу: музыка по настроениям и короткие эффекты.
+
+const Snd = (() => {
+  let ac = null, master, music, fx, echo, mood = null, beat = 0, next = 0, noise;
+  // настроение: темп, аккорды (полутоны от ля), что играет
+  const MOODS = {
+    home:  {bpm: 76, chords: [[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -4, 0, 5], [-2, 2, 5, 9]], pad: .05, arp: .05, every: 2},
+    city:  {bpm: 100, chords: [[0, 3, 7, 12], [5, 8, 12, 15], [-4, 0, 3, 8], [-2, 2, 5, 10]], pad: .035, arp: .05, every: 1, bass: .09, hat: .012},
+    tense: {bpm: 84, chords: [[0, 1, 7, 8], [0, 3, 6, 12], [-1, 2, 6, 11], [0, 1, 7, 13]], pad: .06, bass: .1, every: 4, arp: .02},
+    chase: {bpm: 148, chords: [[0, 3, 7, 12], [0, 3, 8, 12], [-2, 2, 5, 10], [-4, 0, 3, 8]], pad: .03, arp: .055, every: 1, bass: .15, kick: .5, hat: .05},
+    color: {bpm: 92, chords: [[3, 7, 10, 15], [-2, 2, 5, 10], [0, 3, 7, 12], [-4, 0, 3, 8]], pad: .07, arp: .07, every: 1, bass: .08},
+    line:  {bpm: 60, chords: [[0, 7, 12, 19], [-2, 5, 10, 17]], pad: .06, arp: .06, every: 3},
+    wonder:{bpm: 66, chords: [[0, 4, 7, 11], [-5, -1, 2, 6], [2, 6, 9, 13], [-3, 0, 4, 7]], pad: .08, arp: .045, every: 1},
+    space: {bpm: 88, chords: [[3, 7, 10, 14], [-2, 2, 5, 9], [0, 3, 7, 10], [-4, 0, 3, 7]], pad: .05, arp: .06, every: 1, bass: .08, hat: .012},
+    fly:   {bpm: 126, chords: [[3, 7, 10, 15], [5, 8, 12, 17], [-4, 0, 3, 8], [-2, 2, 5, 10]], pad: .06, arp: .065, every: 1, bass: .12, kick: .35, hat: .03},
+    hyper: {bpm: 112, chords: [[0, 4, 8, 11], [1, 5, 9, 12], [-1, 3, 7, 10], [0, 4, 8, 12]], pad: .07, arp: .06, every: 1, bass: .13, kick: .4},
+    jail:  {bpm: 56, chords: [[0, 3, 7, 12], [-4, 0, 3, 7]], pad: .05, arp: .03, every: 4}
+  };
+  const hz = n => 220*2**(n/12);
+  function unlock() {
+    if (ac) { ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createDynamicsCompressor(); master.connect(ac.destination);
+    music = ac.createGain(); fx = ac.createGain(); fx.gain.value = .5; music.connect(master); fx.connect(master);
+    echo = ac.createDelay(1); echo.delayTime.value = .33; const fb = ac.createGain(); fb.gain.value = .38;
+    echo.connect(fb); fb.connect(echo); echo.connect(music);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    volume();
+  }
+  const volume = () => { if (ac) music.gain.setTargetAtTime(G.music ? .8 : 0, ac.currentTime, .2); };
+  function tone(type, f, at, len, vol, out, opt = {}) {
+    const o = ac.createOscillator(), g = ac.createGain(), l = ac.createBiquadFilter();
+    o.type = type; o.frequency.setValueAtTime(f, at); if (opt.to) o.frequency.exponentialRampToValueAtTime(opt.to, at + len);
+    if (opt.detune) o.detune.value = opt.detune;
+    l.type = "lowpass"; l.frequency.value = opt.cut || 2400;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + (opt.attack || .008)); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    o.connect(l); l.connect(g); g.connect(out); if (opt.echo) g.connect(echo);
+    o.start(at); o.stop(at + len + .05);
+  }
+  function hiss(at, len, vol, freq, out, type = "highpass") {
+    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+    s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random()); s.stop(at + len);
+  }
+  // музыка планируется на полсекунды вперёд, по восьмым
+  function tick() {
+    if (!ac || !mood || G.mute) return;
+    const m = MOODS[mood], len = 30/m.bpm;
+    if (next < ac.currentTime - .5) next = ac.currentTime + .05;
+    while (next < ac.currentTime + .5) {
+      const ch = m.chords[Math.floor(beat/16) % m.chords.length], s = beat % 16, quiet = talk ? .55 : 1;
+      if (s === 0) ch.forEach((n, i) => { tone("sawtooth", hz(n - 12), next, len*17, m.pad*quiet*.45, music, {cut: 620, attack: len*4, detune: i*5 - 8}); tone("triangle", hz(n), next, len*17, m.pad*quiet*.5, music, {cut: 900, attack: len*5}); });
+      if (m.arp && beat % m.every === 0) { const n = ch[[0, 2, 1, 3, 2, 1][Math.floor(beat/m.every) % 6]] + (Math.floor(beat/8) % 3 === 1 ? 12 : 0); tone("triangle", hz(n + 12), next, len*3.5, m.arp*quiet, music, {echo: true, cut: 3200}); }
+      if (m.bass && (s % 4 === 0 || s === 10 || (m.kick && s % 2 === 0))) tone("sawtooth", hz(ch[0] - 24), next, len*1.8, m.bass*quiet, music, {cut: 360});
+      if (m.kick && s % 4 === 0) tone("sine", 130, next, .18, m.kick*quiet, music, {to: 42});
+      if (m.hat && s % 2 === 1) hiss(next, .05, m.hat*quiet, 7000, music);
+      next += len; beat++;
+    }
+  }
+  const FX = {
+    pick: t => { tone("triangle", 440, t, .12, .25, fx); tone("triangle", 660, t + .06, .14, .25, fx); },
+    place: t => { tone("sine", 190, t, .16, .5, fx, {to: 90}); tone("triangle", 880, t + .03, .3, .18, fx, {echo: true}); },
+    good: t => [0, 4, 7, 12].forEach((n, i) => tone("triangle", hz(n + 15), t + i*.07, .5, .2, fx, {echo: true})),
+    win: t => [0, 4, 7, 12, 16, 19].forEach((n, i) => tone("triangle", hz(n + 12), t + i*.09, .9, .22, fx, {echo: true})),
+    bad: t => { tone("sawtooth", 170, t, .3, .2, fx, {to: 70, cut: 700}); },
+    dash: t => hiss(t, .22, .25, 900, fx, "bandpass"),
+    jump: t => tone("sine", 260, t, .2, .22, fx, {to: 560}),
+    land: t => { tone("sine", 120, t, .12, .35, fx, {to: 50}); },
+    shard: t => [12, 19, 24].forEach((n, i) => tone("sine", hz(n + 12), t + i*.05, .5, .17, fx, {echo: true})),
+    gate: t => { tone("sawtooth", 70, t, .9, .22, fx, {to: 110, cut: 420}); tone("sine", 60, t + .85, .25, .5, fx, {to: 35}); },
+    alarm: t => [0, .22, .44].forEach(d => tone("square", 620, t + d, .16, .1, fx, {to: 480, cut: 1800})),
+    boom: t => { tone("sine", 95, t, .9, .8, fx, {to: 24}); hiss(t, .6, .3, 500, fx, "lowpass"); },
+    whoosh: t => { hiss(t, 1.1, .22, 600, fx, "bandpass"); tone("sine", 160, t, 1.1, .16, fx, {to: 900}); },
+    hum: t => tone("sine", 523, t, .5, .05, fx, {attack: .15}),
+    magic: t => [0, 3, 7, 10, 14, 19, 24].forEach((n, i) => tone("sine", hz(n + 12), t + i*.06, 1.2, .13, fx, {echo: true})),
+    step: t => tone("sine", 150, t, .05, .07, fx, {to: 90}),
+    laugh: t => [0, .1, .2, .3, .4].forEach((d, i) => tone("triangle", 500 + (i % 2)*170, t + d, .09, .2, fx)),
+    click: t => tone("square", 900, t, .03, .06, fx)
+  };
+  return {
+    unlock, volume, tick,
+    mood(name) { if (mood !== name) { mood = name; beat = 0; if (ac) next = ac.currentTime + .1; } },
+    fx(name) { if (ac && !G.mute && !G.skip) FX[name](ac.currentTime); }
+  };
+})();
+const sfx = name => Snd.fx(name);
+
+</script>
+<script>
+"use strict";
+// Рисунок плоских жителей. Они видны сверху, поэтому видно и то, что у них внутри.
+
+const disc = (c, x, y, r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fill(); };
+const trace = (c, pts, close = true) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); };
+const ngon = (n, r, turn = Math.PI/n) => Array.from({length: n}, (_, i) => [r*Math.cos(turn + i*TAU/n), r*Math.sin(turn + i*TAU/n)]);
+
+// мягкое световое пятно: один раз рисуем, потом растягиваем
+const glowCache = {};
+function glow(c, x, y, r, color, alpha = 1) {
+  let s = glowCache[color];
+  if (!s) {
+    s = glowCache[color] = document.createElement("canvas"); s.width = s.height = 128;
+    const g = s.getContext("2d"), d = g.createRadialGradient(64, 64, 0, 64, 64, 64), [R, Gr, B] = rgb(color);
+    for (const [k, a] of [[0, 1], [.25, .55], [.55, .16], [1, 0]]) d.addColorStop(k, `rgba(${R},${Gr},${B},${a})`);
+    g.fillStyle = d; g.fillRect(0, 0, 128, 128);
+  }
+  const was = c.globalCompositeOperation, a0 = c.globalAlpha;
+  c.globalCompositeOperation = "lighter"; c.globalAlpha = a0*alpha; c.drawImage(s, x - r, y - r, r*2, r*2);
+  c.globalCompositeOperation = was; c.globalAlpha = a0;
+}
+
+// форма жителя: точки контура и место глаза на передней стороне
+function shapeOf(kind, r) {
+  if (kind === "soldier") return {pts: [[r*1.75, 0], [-r, -r*.62], [-r, r*.62]], eye: r*.75, er: r*.2};
+  if (kind === "crooked") return {pts: [[r*.9, -r*.55], [r, r*.72], [-r*.05, r*.6], [-r*1.2, r*1.05], [-r*.8, -r*.2], [-r*.95, -r*.95], [r*.15, -r*.8]], eye: r*.88, er: r*.25};
+  if (kind === "circle") return {pts: ngon(40, r), eye: r*.97, er: r*.2};
+  if (kind === 3) return {pts: ngon(3, r*1.15, 0), eye: r*.6, er: r*.22};
+  return {pts: ngon(kind, r), eye: r*Math.cos(Math.PI/kind), er: r*.24};
+}
+
+const SPR = 4;
+function bodySprite(kind, r, seed, hue) {
+  const {pts, eye, er} = shapeOf(kind, r), rnd = seeded(seed*7919 + 13), half = r*2.1;
+  const paint = outline => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = half*2*SPR;
+    const c = cv.getContext("2d"); c.scale(SPR, SPR); c.translate(half, half); c.lineJoin = c.lineCap = "round";
+    const fill = c.createRadialGradient(0, 0, r*.1, 0, 0, r*1.3); fill.addColorStop(0, "#3b1c3f"); fill.addColorStop(1, "#120a22");
+    trace(c, pts); c.fillStyle = fill; c.fill();
+    c.save(); trace(c, pts); c.clip();
+    // перепонка вдоль края
+    c.strokeStyle = "rgba(255,150,170,.35)"; c.lineWidth = r*.3; trace(c, pts); c.stroke();
+    // петли кишечника
+    c.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const a = i/90*TAU*3, q = r*(.62 + .14*Math.sin(a*4.3 + seed)), x = -r*.12 + q*Math.cos(a/3)*.92, y = q*Math.sin(a/3)*.92 + r*.07*Math.sin(a*5 + seed);
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.strokeStyle = "#d67c8d"; c.lineWidth = r*.12; c.stroke(); c.strokeStyle = "#5a2238"; c.lineWidth = r*.045; c.stroke();
+    // мозг — золотая спираль прямо за глазом
+    const bx = eye - er - r*.34;
+    disc(c, bx, 0, r*.27, "#2a1636"); c.beginPath();
+    for (let i = 0; i <= 50; i++) { const a = i/50*TAU*2.6, q = r*.24*(i/50); c.lineTo(bx + q*Math.cos(a), q*Math.sin(a)); }
+    c.strokeStyle = "#ffcf8a"; c.lineWidth = r*.055; c.stroke();
+    // лёгкие-веточки
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const x = -r*.2 - i*r*.12, y = s*r*(.2 + i*.05);
+      c.strokeStyle = "#7fc6ff"; c.lineWidth = r*.035; c.beginPath(); c.moveTo(-r*.12, s*r*.1); c.quadraticCurveTo(x, s*r*.1, x, y); c.stroke(); disc(c, x, y, r*.045, "#bfe4ff");
+    }
+    for (const col of ["#58d08a", "#f2c14e", "#5b86ff"]) { const a = 2 + rnd()*2.4, q = r*(.45 + rnd()*.12), s = r*(.07 + rnd()*.05), x = q*Math.cos(a), y = q*Math.sin(a)*1.1; disc(c, x, y, s, col); disc(c, x - s*.3, y - s*.3, s*.35, "#ffffffaa"); }
+    c.restore();
+    c.shadowColor = outline; c.shadowBlur = r*.28*SPR; c.strokeStyle = outline; c.lineWidth = Math.max(1.8, r*.09); trace(c, pts); c.stroke(); c.stroke();
+    c.shadowBlur = 0; c.strokeStyle = "#ffffffcc"; c.lineWidth = Math.max(.8, r*.035); trace(c, pts); c.stroke();
+    return cv;
+  };
+  return {kind, r, half, pts, eye, er, gray: paint("#c9cfee"), color: paint(hue), hue};
+}
+
+function eyeball(c, x, y, r, iris, t, look = 0, seed = 0) {
+  disc(c, x, y, r*1.28, "#0b0718"); disc(c, x, y, r*1.12, "#fff8ee");
+  if ((t + seed*911) % 3700 < 130) { c.strokeStyle = "#5a2238"; c.lineWidth = r*.4; c.beginPath(); c.moveTo(x, y - r*.9); c.lineTo(x, y + r*.9); c.stroke(); return; }
+  const lx = r*.25*Math.cos(look), ly = r*.35*Math.sin(look);
+  disc(c, x + lx, y + ly, r*.72, iris); disc(c, x + lx*1.3, y + ly*1.3, r*.36, "#0a0614"); disc(c, x + lx - r*.22, y + ly - r*.25, r*.18, "#fff");
+}
+
+// a: {x, y, a, s(prite), iris, tint 0..1, speak, seed, tail}
+function drawActor(c, a, t) {
+  if (a.line) { drawLine(c, a, t); return; }
+  const s = a.s, r = s.r, seed = a.seed || 0;
+  if (a.tail) {
+    c.lineCap = "round"; c.strokeStyle = mix("#d6d9ee", "#ff9a3d", a.tint || 0);
+    for (let i = 1; i < a.tail.length; i++) { c.lineWidth = r*.34*(1 - i/a.tail.length*.65); c.beginPath(); c.moveTo(a.tail[i-1][0], a.tail[i-1][1]); c.lineTo(a.tail[i][0], a.tail[i][1]); c.stroke(); }
+  }
+  c.save(); c.translate(a.x, a.y); c.rotate(a.a || 0); if (a.scale) c.scale(a.scale, a.scale);
+  // реснички: ими плоские существа ходят
+  c.strokeStyle = "rgba(225,230,255,.6)"; c.lineWidth = Math.max(.8, r*.03); c.beginPath();
+  s.pts.forEach((p, i) => {
+    const q = s.pts[(i + 1) % s.pts.length], n = s.kind === "circle" ? 1 : 3, L = Math.hypot(q[0]-p[0], q[1]-p[1]), nx = (q[1]-p[1])/L, ny = -(q[0]-p[0])/L;
+    if (s.kind === "circle" && i % 2) return;
+    for (let k = 0; k < n; k++) {
+      const f = (k + .5)/n, x = lerp(p[0], q[0], f), y = lerp(p[1], q[1], f), w = Math.sin(t/(a.moving ? 60 : 260) + i*2 + k*1.4 + seed)*r*.14;
+      c.moveTo(x, y); c.quadraticCurveTo(x + nx*r*.16, y + ny*r*.16, x + nx*r*.3 - ny*w, y + ny*r*.3 + nx*w);
+    }
+  });
+  c.stroke();
+  const tint = a.tint || 0, A = c.globalAlpha;
+  if (tint < 1) c.drawImage(s.gray, -s.half, -s.half, s.half*2, s.half*2);
+  if (tint > 0) { c.globalAlpha = A*tint; c.drawImage(s.color, -s.half, -s.half, s.half*2, s.half*2); c.globalAlpha = A; }
+  // живое сердце
+  const b = 1 + .22*Math.max(0, Math.sin(t/(a.scared ? 75 : 190) + seed))**4, hx = -r*.3;
+  glow(c, hx, 0, r*.5*b, "#ff4a6a", .75); disc(c, hx, -r*.06*b, r*.12*b, "#ff5570"); disc(c, hx, r*.06*b, r*.12*b, "#ff5570"); disc(c, hx - r*.12*b, 0, r*.1*b, "#ff5570");
+  // рот рядом с глазом
+  const my = r*.5, open = a.speak ? .5 + .5*Math.sin(t/55) : .12, mx = s.eye - (s.kind === "soldier" ? r*.45 : s.kind === 3 ? r*.2 : 0);
+  if (s.kind !== "soldier") { c.fillStyle = "#ff8fa3"; c.beginPath(); c.ellipse(mx - r*.04, my, r*.1 + r*.07*open, r*.1 + r*.1*open, 0, 0, TAU); c.fill(); c.fillStyle = "#1a0714"; c.beginPath(); c.ellipse(mx, my, r*.05 + r*.07*open, r*.04 + r*.1*open, 0, 0, TAU); c.fill(); }
+  eyeball(c, s.eye, s.kind === "soldier" ? 0 : -r*.1, s.er, a.iris || "#e8891c", t, (a.look ?? (a.a || 0)) - (a.a || 0), seed);
+  if (a.crown) { c.fillStyle = "#ffd84a"; trace(c, [[-r*.95, -r*.4], [-r*1.4, -r*.45], [-r*1.18, -r*.2], [-r*1.5, 0], [-r*1.18, r*.2], [-r*1.4, r*.45], [-r*.95, r*.4]]); c.fill(); }
+  if (a.badge) { c.strokeStyle = "#ffd84a"; c.lineWidth = r*.1; c.beginPath(); c.moveTo(-r*.8, -r*.34); c.lineTo(-r*.8, r*.34); c.stroke(); }
+  c.restore();
+}
+
+// женщины Флатландии — отрезки. Внутри такая же жизнь, только вытянутая
+function drawLine(c, a, t) {
+  const L = a.line, tint = a.tint || 0, col = mix("#dfe3ff", a.hue || "#ff86c0", tint);
+  c.save(); c.translate(a.x, a.y); c.rotate(a.a + .05*Math.sin(t/230 + (a.seed || 0))); if (a.scale) c.scale(a.scale, a.scale);
+  glow(c, 0, 0, L*.75, tint > .5 ? a.hue || "#ff86c0" : "#8f98d8", .3);
+  c.lineCap = "round"; c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(-L/2, 0); c.lineTo(L/2, 0); c.stroke();
+  c.strokeStyle = "#2a1030"; c.lineWidth = 4.4; c.stroke();
+  c.strokeStyle = "#e58a9c"; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i <= 30; i++) c.lineTo(-L/2 + i*L/30*.8, 1.4*Math.sin(i*1.5 + t/300)); c.stroke();
+  const b = 1 + .3*Math.max(0, Math.sin(t/200 + (a.seed || 0)))**4; glow(c, -L*.1, 0, 9*b, "#ff4a6a"); disc(c, -L*.1, 0, 1.9*b, "#ff6a80");
+  // лента
+  c.strokeStyle = mix("#aeb4dc", "#ffe08a", tint); c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(-L/2 - i*2.4, (a.speak ? 4 : 2.4)*Math.sin(i*.8 - t/130)*i/10); c.stroke();
+  eyeball(c, L/2, 0, 5.2, a.iris || "#4fb8ff", t, 0, a.seed);
+  c.restore();
+}
+
+// ---------- портреты в диалогах ----------
+const FACES = {};
+function faceActor(who) {
+  const spec = {sq: [4, "#ffa13d", "#e8891c", 3], sh: [6, "#5fe3a5", "#2f9e6f", 5], sh2: [3, "#5fe3a5", "#2f9e6f", 8], ko: ["crooked", "#b07cff", "#9d5cff", 9], cap: ["soldier", "#ff5a4a", "#d02828", 11], ci: ["circle", "#ffd84a", "#c79a10", 13], br: [4, "#ffcf9a", "#8f6a3a", 15], m1: [3, "#7f9cff", "#3760e0", 17], m2: [5, "#7f9cff", "#3760e0", 19]}[who];
+  return spec && {x: 84, y: 84, a: 0, iris: spec[2], seed: spec[3], s: bodySprite(spec[0], who === "cap" ? 46 : 66, spec[3], spec[1]), crown: who === "ci", badge: who === "cap"};
+}
+function drawFace(c, who, t, speak) {
+  c.clearRect(0, 0, 168, 168);
+  glow(c, 84, 84, 100, "#2a2f9a", .9);
+  if (who === "li" || who === "f1") { drawLine(c, {x: 78, y: 84, a: -.5, line: 46, scale: 2.4, tint: 1, speak, hue: who === "li" ? "#ff86c0" : "#8ad8ff", seed: 2}, t); return; }
+  if (who === "king") { c.strokeStyle = "#8f98d8"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 84); c.lineTo(168, 84); c.stroke(); drawLine(c, {x: 84, y: 84, a: 0, line: 44, scale: 2.4, tint: 1, speak, hue: "#ffd84a", iris: "#8a2be2", seed: 1}, t); return; }
+  if (who === "pt") { const r = 10 + (speak ? 5*Math.abs(Math.sin(t/60)) : 2*Math.sin(t/300)); glow(c, 84, 84, r*6, "#ffffff"); disc(c, 84, 84, r, "#fff"); return; }
+  if (who === "sp") { solidFace(c, t, speak, "sp"); return; }
+  if (["cube", "cone", "tet", "tor", "tub"].includes(who)) { solidFace(c, t, speak, who); return; }
+  const f = FACES[who] || (FACES[who] = faceActor(who));
+  f.speak = speak; f.tint = 1; f.a = .08*Math.sin(t/600); if (who === "cap") { f.x = 70; } drawActor(c, f, t);
+}
+function solidFace(c, t, speak, who) {
+  const open = speak ? 5 + 9*Math.abs(Math.sin(t/70)) : 3;
+  if (who === "sp") { const g = c.createRadialGradient(64, 56, 6, 84, 84, 62); g.addColorStop(0, "#fff"); g.addColorStop(.35, "#a9dcff"); g.addColorStop(1, "#2b4fa8"); disc(c, 84, 84, 58, g); }
+  else if (who === "cube") { c.fillStyle = "#7fd6a0"; trace(c, [[34, 60], [104, 60], [104, 136], [34, 136]]); c.fill(); c.fillStyle = "#b8f2cc"; trace(c, [[34, 60], [62, 34], [134, 34], [104, 60]]); c.fill(); c.fillStyle = "#4b9c6c"; trace(c, [[104, 60], [134, 34], [134, 108], [104, 136]]); c.fill(); }
+  else if (who === "tet") { c.fillStyle = "#ffd07a"; trace(c, [[84, 20], [28, 128], [100, 144]]); c.fill(); c.fillStyle = "#c98f3a"; trace(c, [[84, 20], [100, 144], [144, 112]]); c.fill(); }
+  else if (who === "tor") { c.lineWidth = 40; c.strokeStyle = "#b85a86"; c.beginPath(); c.arc(84, 88, 40, 0, TAU); c.stroke(); c.lineWidth = 26; c.strokeStyle = "#ff9ecb"; c.stroke(); }
+  else if (who === "tub") { const g = c.createLinearGradient(40, 0, 130, 0); g.addColorStop(0, "#d8e6ff"); g.addColorStop(.4, "#8fb8ff"); g.addColorStop(1, "#3c5ea8"); c.fillStyle = g; c.beginPath(); c.ellipse(84, 132, 42, 14, 0, 0, Math.PI); c.lineTo(42, 40); c.lineTo(126, 40); c.lineTo(126, 132); c.fill(); c.fillStyle = "#c3d9ff"; c.beginPath(); c.ellipse(84, 40, 42, 14, 0, 0, TAU); c.fill(); }
+  else { const g = c.createLinearGradient(30, 0, 140, 0); g.addColorStop(0, "#ffd0a8"); g.addColorStop(.5, "#ff9a6a"); g.addColorStop(1, "#a8482c"); c.fillStyle = g; c.beginPath(); c.moveTo(84, 18); c.lineTo(138, 128); c.ellipse(84, 128, 54, 18, 0, 0, Math.PI); c.closePath(); c.fill(); }
+  const ex = who === "cube" ? 70 : who === "tet" ? 76 : 84, ey = who === "cone" || who === "tet" ? 88 : who === "tor" ? 46 : 78, w = who === "cone" ? 13 : 18;
+  for (const s of [-1, 1]) { disc(c, ex + s*w, ey, who === "cone" ? 9 : 12, "#fff"); const bl = (t + 400) % 4100 < 120; if (bl) { c.fillStyle = "#4b3a55"; c.fillRect(ex + s*w - 11, ey - 2, 22, 4); } else disc(c, ex + s*w + 2, ey + 1, 5.5, "#14143a"); }
+  c.fillStyle = "#3a1230"; c.beginPath(); c.ellipse(ex, ey + 28, 13, open, 0, 0, TAU); c.fill();
+}
+
+</script>
+<script>
+"use strict";
+// Глава первая: город на Плоскости, вид сверху.
+
+const Flat = (() => {
+const cv = $("flat"); let c = cv.getContext("2d");
+const CW = 4800, CH = 3200, HOME = {x: 640, y: 2480}, SHOP = {x: 4250, y: 2350}, JAIL = {x: 3900, y: 1250}, MARKET = {x: 2700, y: 1600};
+const HUES = ["#5b8cff", "#ff7ab0", "#ffb24a", "#58d6a0", "#b57cff", "#ff7f5e", "#4fd2e8"];
+
+// ---------- карта ----------
+const segs = [], floors = [], plants = [], lamps = [], furn = [];
+const wall = (x1, y1, x2, y2, w = 10, hue = "#8f9be0", extra = {}) => { const s = {x1, y1, x2, y2, w, hue, off: false, ...extra}; segs.push(s); return s; };
+// стена с проёмом: f — где середина двери на стороне, d — ширина
+function side([ax, ay], [bx, by], d, hue, w, f = .5) {
+  if (!d) { wall(ax, ay, bx, by, w, hue); return; }
+  const L = Math.hypot(bx-ax, by-ay), p = f - d/2/L, q = f + d/2/L, X = t => lerp(ax, bx, t), Y = t => lerp(ay, by, t);
+  wall(ax, ay, X(p), Y(p), w, hue); wall(X(q), Y(q), bx, by, w, hue);
+  for (const t of [p, q]) lamps.push({x: X(t), y: Y(t), hue});
+}
+// дома пятиугольные, коньком на север: так велит закон
+function house(x, y, r, doors, hue, pts = ngon(5, r, -Math.PI/2)) {
+  const P = pts.map(([a, b]) => [x + a, y + b]);
+  floors.push({pts: P, hue, x, y});
+  P.forEach((p, i) => side(p, P[(i+1) % P.length], doors[i] || 0, hue, r > 250 ? 13 : 10));
+}
+wall(30, 30, CW-30, 30, 22, "#7a86d8"); wall(CW-30, 30, CW-30, CH-30, 22, "#7a86d8"); wall(CW-30, CH-30, 30, CH-30, 22, "#7a86d8"); wall(30, CH-30, 30, 30, 22, "#7a86d8");
+house(HOME.x, HOME.y, 360, {1: 120, 3: 70}, "#ffb24a");
+[[330, 420, 2], [800, 380, 2], [1330, 430, 2], [330, 1000, 1], [1300, 990, 2], [420, 1600, 1], [1000, 1560, 1], [1500, 2080, 3], [1450, 2710, 0],
+ [2200, 420, 2], [2170, 980, 1], [3300, 1080, 3], [2240, 2310, 1], [2230, 2860, 1], [3170, 2330, 3], [3180, 2960, 4], [3380, 1700, 3], [4420, 1750, 2], [4450, 480, 2], [4420, 2900, 4], [3700, 3000, 0]]
+  .forEach(([x, y, d], i) => { house(x, y, 165, {[d]: 84}, HUES[i % 7]); furn.push({k: ["bed", "table", "rug"][i % 3], x, y: y + 10, hue: HUES[(i+3) % 7]}); });
+const shopPts = [[-300, -170], [-60, -300], [270, -220], [310, 120], [60, 300], [-290, 190]];
+house(SHOP.x, SHOP.y, 300, {5: 120, 3: 80}, "#b57cff", shopPts);
+house(2720, 620, 400, {5: 150}, "#ffd84a", ngon(12, 400, Math.PI/12 - Math.PI/2));
+for (const [x, y] of [[3560, 380], [3560, 760]]) { wall(x-200, y-110, x+200, y-110, 12, "#ff6a5a"); wall(x-200, y+110, x+200, y+110, 12, "#ff6a5a"); wall(x+200, y-110, x+200, y+110, 12, "#ff6a5a"); floors.push({pts: [[x-200, y-110], [x+200, y-110], [x+200, y+110], [x-200, y+110]], hue: "#ff6a5a", x, y}); }
+for (const r of [80, 150, 220]) { const P = ngon(5, r, -Math.PI/2).map(([a, b]) => [JAIL.x + a, JAIL.y + b]); P.forEach((p, i) => side(p, P[(i+1) % 5], 0, "#c9cfee", 14)); if (r === 220) floors.push({pts: P, hue: "#8f98d8", ...JAIL}); }
+wall(1900, 30, 1900, 1610, 16, "#ffd84a"); wall(1900, 1790, 1900, CH-30, 16, "#ffd84a");
+const gate = wall(1900, 1610, 1900, 1790, 12, "#b57cff", {gate: true});
+const bars = wall(3360, 275, 3360, 485, 12, "#ff6a5a", {gate: true, off: true});   // решётка последней камеры
+// шкаф в доме: запертый со всех сторон
+const CAB = {x: 455, y: 2610, w: 80, h: 56};
+for (const [a, b, d, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) wall(CAB.x + a*CAB.w/2, CAB.y + b*CAB.h/2, CAB.x + d*CAB.w/2, CAB.y + e*CAB.h/2, 6, "#c98a5a");
+furn.push({k: "bed", x: 640, y: 2215, hue: "#ff9ecb"}, {k: "rug", x: 730, y: 2560, hue: "#5b8cff"}, {k: "table", x: 2720, y: 560, hue: "#ffd84a"});
+for (const x of [420, 900, 1150, 2700, 3250, 4000]) for (const y of [760, 1330, 1850, 2050, 2600]) if (clear(x, y, 40)) lamps.push({x, y, hue: "#ffe2a0", post: true});
+{
+  const rnd = seeded(77);
+  for (let i = 0; i < 900 && plants.length < 190; i++) { const x = 90 + rnd()*(CW-180), y = 90 + rnd()*(CH-180), r = 16 + rnd()*22; if (clear(x, y, r + 34) && Math.hypot(x-MARKET.x, y-MARKET.y) > 520 && !onRoute(x, y)) plants.push({x, y, r, n: 5 + Math.floor(rnd()*4), hue: HUES[Math.floor(rnd()*7)], seed: rnd()*9}); }
+}
+function onRoute(x, y) { return (Math.abs(y - 1700) < 130 && x > 1500 && x < 2400) || (x > 2560 && x < 2860 && y > 1500) || (y > 2560 && y < 2780 && x > 2600 && x < 3900) || (x > 3500 && x < 3800 && y > 1980 && y < 2780) || (x > 3600 && x < 4000 && y > 2100 && y < 2600) || (x > 960 && x < 1300 && y > 1800 && y < 2700); }
+function inPoly(x, y, P) { let ok = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1]) + P[i][0]) ok = !ok; return ok; }
+function near(x, y, s) { const dx = s.x2-s.x1, dy = s.y2-s.y1, t = clamp(((x-s.x1)*dx + (y-s.y1)*dy)/(dx*dx + dy*dy), 0, 1); return [s.x1 + dx*t, s.y1 + dy*t]; }
+function clear(x, y, r) { return !floors.some(f => inPoly(x, y, f.pts)) && !segs.some(s => { const q = near(x, y, s); return Math.hypot(x-q[0], y-q[1]) < r; }); }
+
+// ---------- состояние ----------
+const hero = {x: 0, y: 0, a: 0, r: 22, iris: "#e8891c", seed: 3, s: bodySprite(4, 30, 3, "#ffa13d"), tail: [], vx: 0, vy: 0, dash: 0, cool: 0, stun: 0};
+let world = "city", actors = [], items = [], slots = [], acts = [], trail = [], bloom = 0, night = 0, fog = 0, mark = null, shake = 0, rings = [], sparks = [], wisps = [], lanes = [], rain = null, guest = null, lineW = null, carry = null, flash = 0, control = true, pile = null;
+const cam = {x: 0, y: 0, z: 1, lock: null};
+const spr = {};
+const sprite = (kind, r, seed, hue) => spr[[kind, r, seed, hue]] || (spr[[kind, r, seed, hue]] = bodySprite(kind, r, seed, hue));
+const colorAt = (x, y) => clamp((bloom - Math.hypot(x-SHOP.x, y-SHOP.y))/260, 0, 1);
+
+function actor(kind, x, y, opt = {}) {
+  const seed = opt.seed ?? actors.length + 1, hue = opt.hue || HUES[seed % 7], r = opt.r || 24;
+  const a = {x, y, hx: x, hy: y, a: opt.a ?? seed, seed, r, kind, hue, iris: opt.iris || ["#3f7de0", "#2f9e6f", "#b03a9a", "#b8860b"][seed % 4], wait: seed*37 % 200, ...opt};
+  if (kind === "line") { a.line = opt.line || 62; a.r = 12; } else a.s = sprite(kind, r, seed % 12, hue);
+  actors.push(a); return a;
+}
+const FACT = [["t1", "line", 1120, 2350], ["t2", 3, 720, 1180], ["t3", 6, 620, 720], ["t4", 5, 1640, 2420], ["t5", "circle", 1560, 1340], ["t6", "line", 1080, 700], ["t7", 3, 820, 1960], ["t8", "circle", 2420, 1960]];
+const SHARDS = [[385, 2420], [1180, 2900], [200, 1300], [820, 900], [1600, 250], [120, 120], [1000, 1560], [2050, 1450], [2240, 2310], [2950, 1950], [3600, 2500], [3180, 2960]];
+
+function reset(kind = "city") {
+  world = kind; actors = []; items = []; slots = []; acts = []; lanes = []; rings = []; sparks = []; rain = null; guest = null; lineW = null; carry = null; mark = null; fog = 0; flash = 0; control = true;
+  cam.lock = null; hero.scale = 1; hero.stun = hero.vx = hero.vy = 0; hero.hide = false; hero.tail = []; gate.off = bars.off = true; pile = null; $("eye").hidden = kind !== "city"; showCount();
+}
+function place(x, y, a = 0) { hero.x = x; hero.y = y; hero.a = a; trail = [[x, y]]; hero.tail = Array.from({length: 9}, (_, i) => [x - i*6, y]); cam.x = x; cam.y = y; }
+function family() {
+  const sh = actor(6, 665, 2420, {r: 17, hue: "#5fe3a5", iris: "#2f9e6f", seed: 5, a: Math.PI, still: true});
+  const li = actor("line", 800, 2430, {line: 74, hue: "#ff86c0", iris: "#4fb8ff", seed: 2, a: 2.4, still: true});
+  return [sh, li];
+}
+function citizens(n = 46) {
+  const rnd = seeded(5), kinds = ["line", 3, 4, 5, 6, "circle", "line", 3, 5];
+  for (let i = 0; i < 600 && n > 0; i++) {
+    const x = 120 + rnd()*(CW-240), y = 120 + rnd()*(CH-240);
+    if (!clear(x, y, 60) || Math.hypot(x-MARKET.x, y-MARKET.y) < 480 || onRoute(x, y)) continue;
+    const k = kinds[n % 9]; actor(k, x, y, {seed: n + 20, r: 18 + rnd()*8, roam: 90 + rnd()*90, patrol: k === "line"}); n--;
+  }
+}
+function talkers() {
+  for (const [id, kind, x, y] of FACT) {
+    const a = actor(kind, x, y, {seed: FACT.findIndex(f => f[0] === id) + 70, r: id === "t7" ? 15 : 25, still: true, note: true});
+    acts.push({x, y, r: 115, label: "поговорить", who: a, fn() {
+      a.speak = 1; say(id).then(() => { a.speak = 0; });
+      if (!G.facts.has(id)) { G.facts.add(id); sfx("good"); toast(`Заметка о мире: ${factCount()} из ${FACT.length}`, "Жители знают много странного. Спрашивайте каждого, над кем горит огонёк."); showCount(); }
+    }});
+  }
+}
+const shardCount = () => SHARDS.filter((_, i) => G.shards.has(i)).length, factCount = () => FACT.filter(f => G.facts.has(f[0])).length;
+const showCount = () => { $("count").innerHTML = world === "city" ? `◆ ${shardCount()} из ${SHARDS.length}<br>✎ ${factCount()} из ${FACT.length}` : ""; };
+const look = (x, y, z = 1, n = 70) => { const a = {...(cam.lock || {x: cam.x, y: cam.y, z: cam.z})}; return tween(n, k => {
+  // масштаб меняется равномерно на глаз, а сдвиг идёт вместе с ним: точка, к которой летим, не скачет
+  const q = a.z*(z/a.z)**k, m = Math.abs(z/a.z - 1) < .02 ? k : (1/a.z - 1/q)/(1/a.z - 1/z); cam.lock = {x: lerp(a.x, x, m), y: lerp(a.y, y, m), z: q}; }); };
+const walk = (a, x, y, v = 3) => new Promise(res => { a.go = {x, y, v, res}; });
+const speak = async (a, id) => { a.speak = 1; await say(id); a.speak = 0; };
+const burst = (x, y, color, n = 24, v = 5) => { for (let i = 0; i < n; i++) { const a = Math.random()*TAU, s = v*(.3 + Math.random()); sparks.push({x, y, vx: s*Math.cos(a), vy: s*Math.sin(a), life: 40 + Math.random()*30, color}); } };
+const ring = (x, y, color = "#ffffff", v = 4, life = 60) => rings.push({x, y, r: 6, v, life, max: life, color});
+const dist = (a, b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+// ---------- движение ----------
+function push(b, r) {
+  for (let k = 0; k < 2; k++) for (const s of segs) {
+    if (s.off || world !== "city") continue;
+    if (Math.min(s.x1, s.x2) - 60 > b.x || Math.max(s.x1, s.x2) + 60 < b.x || Math.min(s.y1, s.y2) - 60 > b.y || Math.max(s.y1, s.y2) + 60 < b.y) continue;
+    const q = near(b.x, b.y, s), dx = b.x-q[0], dy = b.y-q[1], d = Math.hypot(dx, dy) || .01, m = r + s.w/2;
+    if (d < m) { b.x = q[0] + dx/d*m; b.y = q[1] + dy/d*m; }
+  }
+}
+function moveHero() {
+  let [dx, dy] = control ? axes() : [0, 0];
+  if (hero.stun > 0) { hero.stun--; dx = dy = 0; }
+  const L = Math.hypot(dx, dy) || 1, top = carry ? 3.6 : 4.4;
+  if (hero.cool > 0) hero.cool--;
+  if (hero.dash > 0) { hero.dash--; if (G.t % 2) sparks.push({x: hero.x, y: hero.y, vx: 0, vy: 0, life: 22, color: "#ffb45e", big: 1}); }
+  const v = hero.dash > 0 ? 11 : top;
+  hero.vx = lerp(hero.vx, dx/L*v, hero.dash > 0 ? .5 : .22); hero.vy = lerp(hero.vy, dy/L*v, hero.dash > 0 ? .5 : .22);
+  hero.x += hero.vx; hero.y += hero.vy; push(hero, hero.r);
+  hero.moving = Math.hypot(hero.vx, hero.vy) > .5;
+  if (hero.moving && world !== "line") hero.a = turnTo(hero.a, Math.atan2(hero.vy, hero.vx), .18);
+  const e = trail[trail.length-1]; if (!e || Math.hypot(hero.x-e[0], hero.y-e[1]) >= 4) { trail.push([hero.x, hero.y]); if (trail.length > 900) trail.splice(0, 200); }
+}
+function dash() { if (hero.cool || hero.stun || !control) return; const [dx, dy] = axes(); if (!dx && !dy) { hero.vx = Math.cos(hero.a)*8; hero.vy = Math.sin(hero.a)*8; } hero.dash = 11; hero.cool = 55; sfx("dash"); }
+function ribbon() {
+  const t = hero.tail, bx = hero.x - Math.cos(hero.a)*20, by = hero.y - Math.sin(hero.a)*20;
+  if (!t.length) return;
+  t[0] = [bx, by];
+  for (let i = 1; i < t.length; i++) {
+    const w = Math.sin(G.t/9 - i*.8)*.5; t[i][0] -= Math.cos(hero.a)*.5 + Math.sin(hero.a)*w; t[i][1] -= Math.sin(hero.a)*.5 - Math.cos(hero.a)*w;
+    const dx = t[i][0]-t[i-1][0], dy = t[i][1]-t[i-1][1], d = Math.hypot(dx, dy) || 1; if (d > 6.5) { t[i][0] = t[i-1][0] + dx/d*6.5; t[i][1] = t[i-1][1] + dy/d*6.5; }
+  }
+}
+const HELLO = ["Добрый день!", "Не уколитесь!", "Какие стороны!", "Туман сегодня", "Ровных углов!", "Вы адвокат?"];
+function stepActors() {
+  for (const a of actors) {
+    const far = Math.abs(a.x - cam.x) > 1500 || Math.abs(a.y - cam.y) > 1000;
+    a.moving = false;
+    if (a.go) {
+      const g = a.go, dx = g.x-a.x, dy = g.y-a.y, d = Math.hypot(dx, dy), v = G.skip ? 1e6 : g.v;
+      if (d <= v) { a.x = g.x; a.y = g.y; a.go = null; g.res(); } else { a.x += dx/d*v; a.y += dy/d*v; a.a = turnTo(a.a, Math.atan2(dy, dx), .2); a.moving = true; }
+      continue;
+    }
+    if (a.think) { a.think(a); continue; }
+    if (far || G.cut) { if (a.faceTo) a.a = turnTo(a.a, Math.atan2(a.faceTo.y-a.y, a.faceTo.x-a.x), .12); continue; }
+    const d = dist(a, hero);
+    if (!a.patrol && d < 170) {          // заметил Квадрата: остановился и повернулся
+      a.a = turnTo(a.a, Math.atan2(hero.y-a.y, hero.x-a.x), .12); if (!a.still && !a.met) { a.met = 1; a.bubble = 110; a.cry = HELLO[a.seed % 6]; }
+    } else if (a.roam) {
+      if (d > 400) a.met = 0;
+      if (a.wait-- < 0 && !a.to) { const q = Math.random()*TAU; a.to = {x: a.hx + a.roam*Math.cos(q), y: a.hy + a.roam*Math.sin(q), n: 200}; }
+      if (a.to) {
+        const dx = a.to.x-a.x, dy = a.to.y-a.y, L = Math.hypot(dx, dy); a.a = turnTo(a.a, Math.atan2(dy, dx), .08);
+        a.x += Math.cos(a.a)*1.1; a.y += Math.sin(a.a)*1.1; push(a, a.r); a.moving = true;
+        if (L < 12 || --a.to.n < 0) { a.to = null; a.wait = 60 + Math.random()*160; }
+      }
+    } else if (a.faceTo) a.a = turnTo(a.a, Math.atan2(a.faceTo.y-a.y, a.faceTo.x-a.x), .12);
+    if (a.bubble > 0) a.bubble--;
+    if (a.line && a.patrol) {
+      if ((G.t + a.seed*40) % 130 === 0) { ring(a.x, a.y, "#ff9ecb", 1.6, 60); if (d < 420) sfx("hum"); }
+      const tx = a.x + Math.cos(a.a)*a.line/2, ty = a.y + Math.sin(a.a)*a.line/2;   // острый конец
+      if (Math.hypot(tx-hero.x, ty-hero.y) < 24 && !hero.stun && control) { hero.vx = Math.cos(a.a)*13; hero.vy = Math.sin(a.a)*13; hero.stun = 18; shake = 12; burst(hero.x, hero.y, "#ff5570", 14); sfx("bad"); toast("Ой!", "Линию с острого конца почти не видно. Слушайте гудение."); }
+    }
+  }
+}
+
+// ---------- предметы и действия ----------
+function nearestAct() {
+  let best = null, bd = 1e9;
+  const test = (o, d, r) => { if (d < r && d < bd) { bd = d; best = o; } };
+  if (carry) return {label: "положить", fn: drop};
+  for (const it of items) if (!it.fixed) test({label: "взять", fn: () => { carry = it; if (it.slot) { it.slot.full = null; it.slot = null; } sfx("pick"); }}, dist(it, hero), 74);
+  for (const a of acts) if (!a.when || a.when()) test(a, Math.hypot((a.who || a).x-hero.x, (a.who || a).y-hero.y), a.r || 80);
+  return best;
+}
+function drop() {
+  const it = carry; carry = null;
+  const s = slots.filter(q => !q.full && q.kind === it.kind).sort((p, q) => dist(p, it) - dist(q, it))[0];
+  if (s && dist(s, it) < (s.grab || 60)) { s.full = it; it.slot = s; it.tx = s.x; it.ty = s.y; sfx("place"); ring(s.x, s.y, "#ffd27a", 2.5, 30); if (s.lock) it.fixed = true; if (s.on) s.on(it); }
+  else sfx("click");
+}
+function stepItems() {
+  for (const it of items) {
+    if (it === carry) { it.x = lerp(it.x, hero.x + Math.cos(hero.a)*50, .35); it.y = lerp(it.y, hero.y + Math.sin(hero.a)*50, .35); it.rot = turnTo(it.rot || 0, 0, .2); }
+    else if (it.slot) { it.x = lerp(it.x, it.tx, .25); it.y = lerp(it.y, it.ty, .25); }
+  }
+  if (world === "city") SHARDS.forEach(([x, y], i) => {
+    if (G.shards.has(i) || Math.hypot(x-hero.x, y-hero.y) > 42) return;
+    G.shards.add(i); sfx("shard"); burst(x, y, HUES[i % 7], 26); showCount(); toast(`Осколок цвета: ${shardCount()} из ${SHARDS.length}`, "", 130);
+  });
+}
+
+function step() {
+  if (world === "line") { stepLine(); return; }
+  if (!G.cut) { moveHero(); if (carry === null && hero.carryHint) hero.carryHint = 0; } else { hero.moving = false; if (hero.go) { const g = hero.go, dx = g.x-hero.x, dy = g.y-hero.y, d = Math.hypot(dx, dy), v = G.skip ? 1e6 : g.v; hero.moving = true; if (d <= v) { hero.x = g.x; hero.y = g.y; hero.go = null; g.res(); } else { hero.x += dx/d*v; hero.y += dy/d*v; hero.a = turnTo(hero.a, Math.atan2(dy, dx), .2); } } }
+  stepActors(); stepItems(); ribbon(); if (rain) stepRain(); stepLanes();
+  for (const list of [rings, sparks]) for (let i = list.length - 1; i >= 0; i--) { const o = list[i]; if (o.r !== undefined) o.r += o.v; else { o.x += o.vx; o.y += o.vy; o.vx *= .94; o.vy *= .94; } if (--o.life <= 0) list.splice(i, 1); }
+  shake *= .88; flash *= .93;
+  if (!G.cut) { const a = nearestAct(); hint(a ? `<b>E</b> — ${a.label}` : ""); }
+  stepCam();
+}
+function stepCam() {
+  const base = Math.max(cv.width/1500, cv.height/900);
+  if (cam.lock) { cam.x = cam.lock.x; cam.y = cam.lock.y; cam.z = cam.lock.z; }
+  else { cam.x = lerp(cam.x, hero.x + hero.vx*22, .07); cam.y = lerp(cam.y, hero.y + hero.vy*22, .07); cam.z = lerp(cam.z, G.zoom*(hero.dash ? .95 : 1), .08); }
+  cam.k = base*cam.z;
+}
+function key(code) {
+  if (world === "line") return;
+  if (code === "Space") dash();
+  if (code === "KeyE" && control) { const a = nearestAct(); if (a) a.fn(); }
+}
+
+// ---------- засады и погоня ----------
+function stepLanes() {
+  for (const l of lanes) {
+    const n = (G.t + l.phase) % l.period, a = l.a;
+    l.warn = n < 50; a.scared = false;
+    if (n < 50) { a.x = l.x1; a.y = l.y1; a.a = Math.atan2(l.y2-l.y1, l.x2-l.x1); }
+    else { const k = Math.min(1, (n-50)/26); a.x = lerp(l.x1, l.x2, k); a.y = lerp(l.y1, l.y2, k); if (n === 51 && dist(a, hero) < 700) sfx("dash");
+      if (k < 1 && dist(a, hero) < 40 && !hero.stun) { hero.stun = 26; hero.vx = (l.x2-l.x1)/60; hero.vy = (l.y2-l.y1)/60; shake = 14; sfx("bad"); burst(hero.x, hero.y, "#ff5a4a", 16); } }
+  }
+}
+// погоня: солдаты бегут точно по следу героя, поэтому нигде не застревают
+function pursue(list, v) {
+  for (const q of list) {
+    q.i = q.i ?? trail.length - 1 - q.lag; const gap = (trail.length - 1 - q.i)*4;
+    q.i = Math.min(trail.length - 1, q.i + (gap > 560 ? 5.4 : v)/4);
+    const p = trail[Math.max(0, Math.floor(q.i))], w = q.side*Math.sin(G.t/17 + q.side*2); q.x = lerp(q.x, p[0] + w, .5); q.y = lerp(q.y, p[1] + w, .5);
+    q.a = turnTo(q.a, Math.atan2(hero.y-q.y, hero.x-q.x), .3); q.moving = true;
+    if (dist(q, hero) < 36) return true;
+  }
+  return false;
+}
+
+// ---------- тела, проходящие сквозь Плоскость ----------
+const rot = ([x, y, z], a, b) => { const x1 = x*Math.cos(a) - z*Math.sin(a), z1 = x*Math.sin(a) + z*Math.cos(a); return [x1, y*Math.cos(b) - z1*Math.sin(b), y*Math.sin(b) + z1*Math.cos(b)]; };
+const circ = r => r > 0 ? [ngon(30, r)] : [];
+function body(kind, R) {
+  const wire = [], loop = (f, n = 24) => { for (let i = 0; i < n; i++) wire.push([f(i/n*TAU), f((i+1)/n*TAU)]); };
+  if (kind === "sphere") { for (const k of [-.7, 0, .7]) loop(t => [R*Math.sqrt(1-k*k)*Math.cos(t), R*Math.sqrt(1-k*k)*Math.sin(t), R*k]); for (const q of [0, .8, 1.6, 2.4]) loop(t => [R*Math.cos(t)*Math.cos(q), R*Math.cos(t)*Math.sin(q), R*Math.sin(t)]); return {kind, R, ext: R, max: R, wire, cut: h => circ(Math.sqrt(Math.max(0, R*R - h*h)))}; }
+  if (kind === "cone") { const H = R*1.1; loop(t => [R*Math.cos(t), R*Math.sin(t), H]); loop(t => [R*.5*Math.cos(t), R*.5*Math.sin(t), 0]); for (let i = 0; i < 8; i++) wire.push([[0, 0, -H], [R*Math.cos(i*TAU/8), R*Math.sin(i*TAU/8), H]]); return {kind, R, ext: H, max: R, wire, cut: h => h > H || h < -H ? [] : circ(R*(h + H)/(2*H))}; }
+  if (kind === "torus") {
+    const A = R*.68, B = R*.3; for (let i = 0; i < 12; i++) { const q = i*TAU/12; loop(t => [(A + B*Math.cos(t))*Math.cos(q), B*Math.sin(t), (A + B*Math.cos(t))*Math.sin(q)], 10); } loop(t => [(A+B)*Math.cos(t), 0, (A+B)*Math.sin(t)]); loop(t => [(A-B)*Math.cos(t), 0, (A-B)*Math.sin(t)]);
+    return {kind, R, ext: A + B, max: A + B, wire, cut(h) {
+      const out = [], inn = [];
+      for (let i = 0; i <= 20; i++) { const y = -B + 2*B*i/20, s = Math.sqrt(Math.max(0, B*B - y*y)), o = (A+s)**2 - h*h, n = (A-s)**2 - h*h; if (o > 0) { out.push([Math.sqrt(o), y]); inn.push(n > 0 ? [Math.sqrt(n), y] : [0, y]); } }
+      if (out.length < 2) return [];
+      if (inn.every(p => p[0] === 0)) return [[...out, ...out.slice().reverse().map(p => [-p[0], p[1]])]];
+      const right = [...out, ...inn.slice().reverse()]; return [right, right.map(p => [-p[0], p[1]])];
+    }};
+  }
+  const s = R/Math.sqrt(3), V = [], turn = p => rot(p, Math.PI/4, Math.atan(1/Math.SQRT2));
+  for (const x of [-s, s]) for (const y of [-s, s]) for (const z of [-s, s]) V.push([x, y, z]);
+  const E = []; V.forEach((a, i) => V.forEach((b, j) => { if (j > i && a.filter((v, k) => v !== b[k]).length === 1) E.push([a, b]); }));
+  for (const [a, b] of E) wire.push([turn(a), turn(b)]);
+  return {kind, R, ext: Math.max(...V.map(v => turn(v)[2])), max: R*.82, wire, cut(h) {
+    const P = []; for (const [a, b] of wire) if ((a[2] - h)*(b[2] - h) < 0) { const t = (h-a[2])/(b[2]-a[2]); P.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t)]); }
+    if (P.length < 3) return []; const mx = P.reduce((q, p) => q + p[0], 0)/P.length, my = P.reduce((q, p) => q + p[1], 0)/P.length;
+    return [P.sort((p, q) => Math.atan2(p[1]-my, p[0]-mx) - Math.atan2(q[1]-my, q[0]-mx))];
+  }};
+}
+const RC = {sphere: "#7fc6ff", cone: "#ffb24a", cube: "#7ff0b0", torus: "#ff86c0"};
+const polyHit = (P, x, y, r) => inPoly(x, y, P) || P.some((p, i) => { const q = P[(i+1) % P.length], n = near(x, y, {x1: p[0], y1: p[1], x2: q[0], y2: q[1]}); return Math.hypot(x-n[0], y-n[1]) < r; });
+function fall(kind, x, y, R, delay = 0) { const b = body(kind, R); rain.list.push({...b, x, y, z: b.ext, wait: 75 + delay, v: 1.25}); }
+function stepRain() {
+  for (const b of rain.list) {
+    if (b.wait > 0) { if (--b.wait === 0) { sfx("boom"); shake = 8; ring(b.x, b.y, RC[b.kind], 5, 40); } continue; }
+    b.z -= b.v; b.polys = b.cut(-b.z).map(P => P.map(p => [p[0] + b.x, p[1] + b.y]));   // тело опускается: срез идёт от низа к верху
+    if (b.z < -b.ext) { b.done = true; burst(b.x, b.y, RC[b.kind], 20); }
+    if (!b.done && !rain.safe && b.polys.some(P => polyHit(P, hero.x, hero.y, 16))) { rain.safe = 80; rain.hp--; shake = 20; sfx("bad"); burst(hero.x, hero.y, "#ff5570", 22); const d = Math.hypot(hero.x-b.x, hero.y-b.y) || 1; hero.vx = (hero.x-b.x)/d*15; hero.vy = (hero.y-b.y)/d*15; hero.stun = 12; }
+  }
+  if (rain.safe > 0) rain.safe--;
+  rain.list = rain.list.filter(b => !b.done);
+  const d = Math.hypot(hero.x, hero.y); if (d > 430) { hero.x *= 430/d; hero.y *= 430/d; }
+}
+
+// ---------- Прямая: мир, в котором от Квадрата виден только отрезок ----------
+const UNIT = 30*Math.SQRT2;
+function chord(x, y, a) {
+  const P = hero.s.pts.map(([u, v]) => [x + u*Math.cos(a) - v*Math.sin(a), y + u*Math.sin(a) + v*Math.cos(a)]), X = [];
+  P.forEach((p, i) => { const q = P[(i+1) % 4]; if (p[1]*q[1] < 0 || p[1] === 0) X.push(p[0] + (q[0]-p[0])*(p[1]/((p[1]-q[1]) || 1))); });
+  return X.length > 1 ? [Math.min(...X), Math.max(...X)] : null;
+}
+function stepLine() {
+  const w = lineW, K = w.king;
+  if (!G.cut) {
+    const [dx, dy] = axes(), x = hero.x, y = hero.y, a = hero.a;
+    const ok = () => { const q = chord(hero.x, hero.y, hero.a); return !q || q[1] < K.x - K.len/2 - 3 || q[0] > K.x + K.len/2 + 3; };
+    hero.x = clamp(hero.x + dx*2.6, -330, 420); if (!ok()) hero.x = x;
+    hero.y = clamp(hero.y + dy*2.6, -140, 140); if (!ok()) hero.y = y;
+    hero.a += (down("KeyE") - down("KeyQ"))*.028; if (!ok()) hero.a = a;
+    if (!dy && Math.abs(hero.y) < 9) hero.y *= .9;   // у самой Прямой помогаем встать ровно посередине
+    hero.moving = !!(dx || dy);
+  }
+  for (const a of actors) if (a.go) { a.x = a.go.x; a.go.res(); a.go = null; }
+  const q = chord(hero.x, hero.y, hero.a); w.len = q ? (q[1]-q[0])/UNIT : 0; w.q = q;
+  ribbon(); shake *= .88; flash *= .93;
+  for (let i = rings.length - 1; i >= 0; i--) { rings[i].r += rings[i].v; if (--rings[i].life <= 0) rings.splice(i, 1); }
+  const z = 2.5*G.zoom; cam.x = lerp(cam.x, hero.x*.4 + 30, .06); cam.y = lerp(cam.y, hero.y*.25, .06); cam.z = z; cam.k = Math.max(cv.width/1500, cv.height/900)*(cam.lock ? cam.lock.z : z);
+}
+
+// ---------- сюжет по этапам ----------
+const held = (n, ok) => { let i = 0; return until(() => { i = ok() ? i + 1 : 0; return i >= n; }); };
+const black = () => { $("fade").style.opacity = 1; };
+let chaseTries = 0;
+
+const stages = {
+  async home() {
+    reset(); bloom = 0; night = 0; place(640, 2235, Math.PI/2); Snd.mood("home"); black();
+    const [sh, li] = family();
+    for (let i = 0; i < 9; i++) { const s = {x: 516 + i % 3*44, y: 2376 + Math.floor(i/3)*44, kind: "tile", lock: true, grab: 70}; slots.push(s); if (![2, 4, 7].includes(i)) { const it = {kind: "tile", x: s.x, y: s.y, tx: s.x, ty: s.y, slot: s, fixed: true}; s.full = it; items.push(it); } }
+    for (const [x, y] of [[800, 2320], [780, 2660], [600, 2690]]) items.push({kind: "tile", x, y, rot: x});
+    cam.lock = {x: hero.x, y: hero.y + 18, z: 8};
+    await scene(async () => {
+      await card("Плоскость", "Глава первая", 110);
+      const back = fade(0, 90); await wait(60); await back;
+      const out = look(1500, 1900, .42, 560); await say("i1"); await out;
+      const inn = look(hero.x, hero.y, 2.6, 150); await say("i2"); await inn; await say("i3");
+      sh.a = -1.2; sfx("pick"); look(650, 2400, 1.7, 70); await speak(sh, "h1"); await speak(li, "h2"); await speak(sh, "h3");
+      await look(hero.x, hero.y, 1.1, 60); cam.lock = null;
+    });
+    goal("Принесите три квадратика в рамку", "Урок Шестика"); hero.carryHint = 1;
+    toast("WASD или стрелки — идти, E — взять и положить", "", 420);
+    await until(() => slots.every(s => s.full));
+    goal(""); await wait(30); sfx("win"); slots.forEach(s => burst(s.x, s.y, "#ffd27a", 5, 4));
+    await scene(async () => {
+      look(600, 2430, 2, 60); await speak(sh, "h4"); await speak(sh, "h5"); await speak(hero, "h6"); await speak(sh, "h7"); await speak(hero, "h8");
+      li.faceTo = hero; await speak(li, "h9"); cam.lock = null;
+    });
+    goal("Выйдите из дома через большую дверь справа"); mark = {x: 990, y: 2575};
+    await until(() => hero.x > 985); nextStage();
+  },
+
+  async street() {
+    reset(); bloom = 0; place(1010, 2575, 0); family(); citizens(); talkers(); fog = 1; gate.off = false; Snd.mood("city");
+    const cap = actor("soldier", 1840, 1570, {r: 24, hue: "#ff5a4a", iris: "#d02828", badge: true, still: true, a: Math.PI}); cap.faceTo = hero;
+    actor("soldier", 1840, 1840, {r: 20, hue: "#ff5a4a", iris: "#d02828", still: true, a: Math.PI});
+    const tri = actor(3, 1300, 1235, {r: 25, hue: "#7fb0ff", still: true, seed: 30}), doc = actor(5, 1420, 2490, {r: 27, hue: "#ffb24a", still: true, seed: 31});
+    const pads = [{x: 1730, y: 1560, n: 3, t: "180°"}, {x: 1690, y: 1700, n: 4, t: "360°"}, {x: 1730, y: 1840, n: 5, t: "540°"}]; pads.forEach(p => { p.pad = true; }); slots.push(...pads);
+    const follow = (a, id, pad, lag) => acts.push({r: 130, who: a, label: "позвать к воротам", when: () => !a.think, fn() { speak(a, id); sfx("good"); a.think = q => {
+      const goalAt = dist(hero, pad) < 330 && dist(q, pad) < 420 ? pad : null, t = trail[Math.max(0, trail.length - 1 - lag)], g = goalAt || {x: t[0], y: t[1]}, d = dist(q, g);
+      if (d > 3) { const v = Math.min(5.2, d*.12 + 1); q.a = turnTo(q.a, Math.atan2(g.y-q.y, g.x-q.x), .15); q.x += (g.x-q.x)/d*Math.min(v, d); q.y += (g.y-q.y)/d*Math.min(v, d); q.moving = true; } else q.a = turnTo(q.a, 0, .1);
+    }; }});
+    follow(tri, "k1", pads[0], 18); follow(doc, "k2", pads[2], 36);
+    say("s1"); say("s2");
+    goal("Идите к рыночным воротам", "Брат ждёт в Совете"); mark = {x: 1700, y: 1700};
+    let asked = false;
+    const lit = p => dist(hero, p) < 46 && p.n === 4 || dist(tri, p) < 46 && p.n === 3 || dist(doc, p) < 46 && p.n === 5;
+    await until(() => {
+      pads.forEach(p => { const on = lit(p); if (on && !p.on) { sfx("place"); ring(p.x, p.y, "#ffd27a", 3, 40); } p.on = on; });
+      if (!asked && Math.hypot(hero.x-1700, hero.y-1700) < 260) { asked = true; say("g1"); say("g2"); goal("Приведите на плиты треугольник и пятиугольник. Сами встаньте на 360°", "Сумма углов"); }
+      if (asked) mark = !tri.think ? tri : !doc.think ? doc : pads[1];
+      return pads.every(p => p.on);
+    });
+    mark = null; goal("");
+    await scene(async () => { look(1800, 1700, 1.5, 60); sfx("good"); await speak(cap, "g3"); sfx("gate"); gate.off = true; shake = 10; burst(1900, 1700, "#b57cff", 30); await wait(40); cam.lock = null; });
+    goal("Пройдите на рыночную площадь"); mark = {x: 2250, y: 1700};
+    await until(() => hero.x > 2120); nextStage();
+  },
+
+  async market() {
+    reset(); bloom = 0; place(2200, 1680, 0); citizens(20); Snd.mood("tense");
+    const ci = actor("circle", 2700, 1400, {r: 46, hue: "#ffd84a", iris: "#c79a10", crown: true, a: Math.PI/2, still: true});
+    const cap = actor("soldier", 2560, 1440, {r: 26, hue: "#ff5a4a", iris: "#d02828", badge: true, a: Math.PI/2, still: true});
+    const crowd = []; for (let i = 0; i < 34; i++) { const q = .35 + i % 17/16*2.45, R = 290 + Math.floor(i/17)*75, X = 2700 + R*Math.cos(q), Y = 1400 + R*Math.sin(q); if (Math.hypot(X-2520, Y-1660) < 75 || Math.hypot(X-2790, Y-1640) < 62) continue; crowd.push(actor(["line", 3, 4, 5, 6, "circle"][i*7 % 6], 2700 + R*Math.cos(q), 1400 + R*Math.sin(q), {r: 20 + i % 3*3, seed: i + 40, still: true, faceTo: ci})); }
+    const ko = actor("crooked", 2790, 1640, {r: 25, hue: "#b07cff", iris: "#9d5cff", seed: 9, still: true, faceTo: ci});
+    const army = []; for (let i = 0; i < 10; i++) army.push(actor("soldier", 1990 - i % 5*70, 1500 + Math.floor(i/5)*60 - 400, {r: 19, hue: "#ff5a4a", iris: "#d02828", a: 0, still: true}));
+    await scene(async () => {
+      cam.lock = {x: 2700, y: 1560, z: .62}; walk(hero, 2520, 1660, 2.4);
+      army.forEach((s, i) => walk(s, 2380 + i % 5*160, 1180 + Math.floor(i/5)*60, 3.4).then(() => { s.faceTo = ci; }));
+      look(2700, 1520, .95, 200); await wait(80); await speak(ci, "m1"); look(2700, 1430, 1.9, 120); await speak(ci, "m2");
+      sfx("alarm"); shake = 14; cap.faceTo = ko; look(2760, 1600, 1.5, 40); await speak(cap, "m3"); ko.faceTo = cap; ko.scared = 1; await speak(ko, "m4");
+      const run = walk(hero, 2720, 1640, 5); await speak(hero, "m5"); await run; ring(hero.x, hero.y, "#ffd27a", 5);
+      await speak(cap, "m6"); crowd.forEach(a => walk(a, a.x + (a.x-2700)*.8, a.y + (a.y-1400)*.8, 4)); Snd.mood("chase"); army.forEach(s => walk(s, 2700 + (s.seed % 5 - 2)*50, 1520, 4.5));
+      walk(ko, 2700, 2000, 6); await speak(ko, "m7");
+    });
+    nextStage();
+  },
+
+  async chase() {
+    reset(); bloom = 0; place(2700, 1830, Math.PI/2); citizens(10); Snd.mood("chase");
+    trail = []; for (let y = 1430; y <= 1830; y += 4) trail.push([2700, y]);
+    const ko = actor("crooked", 2700, 2010, {r: 25, hue: "#b07cff", iris: "#9d5cff", seed: 9, scared: 1});
+    const pack = [0, 1, 2, 3, 4].map(i => actor("soldier", 2700, 1500, {r: i ? 20 : 26, hue: "#ff5a4a", iris: "#d02828", badge: !i, think() {}, lag: 52 + i*9, i: trail.length - 53 - i*9, side: [0, 26, -26, 44, -44][i]}));
+    for (const [x1, y1, x2, y2, phase] of [[2440, 2420, 2970, 2420, 0], [2940, 2540, 2940, 2880, 40], [3340, 2560, 3340, 2830, 90], [3440, 2470, 3890, 2470, 20]]) lanes.push({x1, y1, x2, y2, phase, period: 150, a: actor("soldier", x1, y1, {r: 19, hue: "#ff5a4a", iris: "#d02828", think() {}})});
+    const route = [[2700, 2300], [2700, 2670], [3160, 2680], [3600, 2680], [3690, 2380], [3900, 2360], [4150, 2330]]; let k = 0, barks = 0;
+    ko.think = q => {
+      const g = route[k]; if (!g) return;
+      const d = Math.hypot(g[0]-q.x, g[1]-q.y); if (d < 8) { k++; return; }
+      if (dist(q, hero) > 430 && k < 6) { q.a = turnTo(q.a, Math.atan2(hero.y-q.y, hero.x-q.x), .2); return; }
+      q.x += (g[0]-q.x)/d*5.1; q.y += (g[1]-q.y)/d*5.1; q.a = turnTo(q.a, Math.atan2(g[1]-q.y, g[0]-q.x), .25); q.moving = true;
+    };
+    goal("Бегите за Косым! Пробел — рывок", "Погоня"); mark = ko; if (!chaseTries) say("c1"); hero.vy = 4;
+    let end = 0;
+    await until(() => {
+      if (k > barks && k === 1 && !chaseTries) { barks = 1; say("c2"); } if (k === 5 && barks < 5) { barks = 5; say("c3"); }
+      if (inPoly(hero.x, hero.y, floors[22].pts)) end = 2; else if (G.t > 55 && pursue(pack, 3.9)) end = 1;   // чуть форы на старте
+      return end;
+    });
+    if (end === 1) { chaseTries++; control = false; flash = 1; sfx("boom"); toast("Поймали!", "Ещё раз. Рывок спасает от засад.", 120); await fade(1, 40); go(1, "chase"); return; }
+    chaseTries = 0; sfx("gate"); nextStage();
+  },
+
+  async workshop() {
+    reset(); bloom = 0; night = .35; place(4030, 2360, 0); Snd.mood("home");
+    const ko = actor("crooked", 4200, 2240, {r: 25, hue: "#b07cff", iris: "#9d5cff", seed: 9, still: true, tint: 1}); ko.faceTo = hero;
+    const PAINT = {red: ["#ff4a4a", 4110, 2190], yellow: ["#ffd93b", 4330, 2130], blue: ["#3f7dff", 4100, 2500]}, MIX = {"red yellow": ["#ff9326", "w5"], "blue yellow": ["#3fd06a", "w6"], "blue red": ["#a04cff", "w7"]};
+    const pot = {x: 4270, y: 2370, pot: true, color: "#39406f", level: 0}, jars = [["#ff9326", 4470, 2270], ["#3fd06a", 4490, 2370], ["#a04cff", 4470, 2470]].map(([hue, x, y]) => ({x, y, jar: true, hue, on: false}));
+    const spawn = n => items.push({kind: "paint", name: n, color: PAINT[n][0], x: PAINT[n][1], y: PAINT[n][2]});
+    const inPot = [];
+    const added = it => { it.fixed = true; inPot.push(it); pot.color = inPot.length > 1 ? pot.color : it.color; burst(pot.x, pot.y, it.color, 18); shake = 4; setTimeoutG(30, () => spawn(it.name)); if (inPot.length === 2) stir(); };
+    const bowls = [-16, 16].map(d => ({x: pot.x + d, y: pot.y, kind: "paint", hidden: true, grab: 95, on: added})); slots.push(pot, ...jars, ...bowls);
+    const stir = async () => {
+      const name = inPot.map(i => i.name).sort().join(" "), got = MIX[name]; await wait(25);
+      items = items.filter(i => !inPot.includes(i)); inPot.length = 0; bowls.forEach(b => { b.full = null; });
+      if (!got) { pot.color = "#39406f"; sfx("bad"); say("w7b"); return; }
+      const from = pot.color; sfx("magic"); await tween(40, k => { pot.color = mixAny(from, got[0], k); pot.level = k; });
+      const jar = jars.find(j => j.hue === got[0]); burst(pot.x, pot.y, got[0], 40, 8);
+      if (!jar.on) { jar.on = true; burst(jar.x, jar.y, got[0], 24); sfx("good"); say(got[1]); goal(`Смешайте краски: ${jars.filter(j => j.on).length} из 3`, "Две разные в котёл"); }
+      pot.color = "#39406f"; pot.level = 0;
+    };
+    await scene(async () => { look(4230, 2340, 1.35, 70); await speak(ko, "w1"); await speak(hero, "w2"); await speak(ko, "w3"); await speak(ko, "w4"); cam.lock = null; });
+    Object.keys(PAINT).forEach(spawn); goal("Смешайте краски: 0 из 3", "Две разные в котёл"); mark = pot;
+    await until(() => jars.every(j => j.on)); mark = null; goal(""); await until(() => !talk);
+    citizens(60); const boys = [];
+    await scene(async () => {
+      await look(4250, 2370, 1.5, 50); await speak(ko, "w8"); Snd.mood("color"); sfx("whoosh"); shake = 16; flash = .8;
+      ring(SHOP.x, SHOP.y, "#ffffff", 13, 400); look(2500, 1700, .4, 420); const wave = tween(430, k => { bloom = k*5400; night = .35*(1-k); }, linear); await wait(90); await say("w9"); await wave; sfx("magic");
+      const w = actors.find(a => a.line && Math.hypot(a.x-2400, a.y-1900) < 1500) || actors[5]; w.hue = "#8ad8ff"; look(w.x, w.y, 2, 90); await wait(60); await speak(w, "w10");
+      cam.lock = {x: 4200, y: 2360, z: 1.3}; Snd.mood("chase"); sfx("alarm"); shake = 20;
+      for (let i = 0; i < 6; i++) { const s = actor("soldier", 3700, 2280 + i*32, {r: 20, hue: "#ff5a4a", iris: "#d02828", a: 0, badge: !i, still: true}); boys.push(s); walk(s, 4010 + i % 2*50, 2240 + i*45, 6).then(() => { s.faceTo = ko; }); }
+      await speak(boys[0], "w11"); ko.scared = 1; walk(ko, 4170, 2360, 3); await speak(ko, "w12"); walk(hero, 4440, 2560, 5); await fade(1, 60);
+    });
+    nextStage();
+  },
+
+  async dream() {
+    reset(); bloom = 9999; night = .55; place(640, 2235, Math.PI/2); Snd.mood("home"); black(); const [, li] = family(); cam.lock = {x: 660, y: 2300, z: 1.9};
+    await scene(async () => {
+      await fade(0, 60); li.faceTo = hero; walk(li, 730, 2290, 2); await speak(li, "n1"); hero.sleep = 1; tween(120, k => { night = lerp(.55, .95, k); }); await look(640, 2235, 5, 130); await fade(1, 40); hero.sleep = 0;
+      reset("line"); bloom = 9999; night = 0; hero.x = -170; hero.y = -95; hero.a = .45; hero.tail = Array.from({length: 9}, (_, i) => [-170 - i*6, -95]); cam.x = 0; cam.y = 0; Snd.mood("line");
+      lineW = {king: {x: 110, len: 70}, men: [-560, -460, -370, 250, 330, 430, 540].map((x, i) => ({x, len: i % 3 ? 22 : 5, hue: HUES[i]})), len: 0, show: 0};
+      const k0 = fade(0, 80); await say("l1"); await k0; lineW.king.speak = 1; await say("l2"); lineW.king.speak = 0; await say("l3");
+    });
+    const K = lineW.king, ks = async id => { K.speak = 1; await say(id); K.speak = 0; };
+    goal("Войдите в Прямую", "Сон"); await held(25, () => lineW.len > .3); sfx("good"); ring(hero.x, 0, "#ffb45e", 3); ks("l4"); ks("l5");
+    lineW.show = 1; lineW.want = 1; goal("Встаньте ровно, чтобы длина стала 1,00. Q и E — повернуться", "Сколько видно на Прямой"); await held(45, () => Math.abs(lineW.len - 1) < .035);
+    sfx("good"); ks("l6"); say("l7"); lineW.want = 1.41; goal("Повернитесь углом, чтобы длина стала 1,41", "Диагональ длиннее стороны"); await held(40, () => lineW.len > 1.36);
+    sfx("win"); ks("l8"); lineW.want = 0; goal("Окажитесь справа от Короля. Сквозь него нельзя, а сбоку можно", "Обойти то, что обойти нельзя"); await held(20, () => lineW.len > .3 && hero.x > K.x + 40);
+    sfx("win"); goal("");
+    await scene(async () => { await ks("l9"); await say("l10"); shake = 16; Snd.mood("tense"); lineW.angry = 1; await ks("l11"); await fade(1, 70); await say("l12"); });
+    nextStage();
+  },
+
+  async sphere() {
+    reset(); bloom = 9999; night = .5; place(640, 2240, Math.PI/2); family(); Snd.mood("wonder"); black();
+    guest = {x: 740, y: 2560, r: 0};
+    const pop = (r, n = 60) => { const a = guest.r; return tween(n, k => { guest.r = lerp(a, r, k); }); };
+    await scene(async () => {
+      cam.lock = {x: 690, y: 2430, z: 1.7}; await fade(0, 70); guest.r = 2.5; sfx("hum"); walk(hero, 660, 2500, 1.6); look(720, 2530, 2.6, 120); await speak(hero, "v1");
+      sfx("magic"); await pop(62, 130); hero.faceTo = guest; hero.a = .6; await say("v2"); await speak(hero, "v3"); pop(20, 60).then(() => pop(62, 60)); await say("v4"); await speak(hero, "v5"); await say("v6");
+      await pop(0, 40); guest.x = CAB.x; guest.y = CAB.y; look(560, 2560, 2.2, 50); await pop(24, 40); sfx("pick"); await wait(20); await pop(0, 30); guest.x = 610; guest.y = 2640;
+      await pop(46, 40); items.push({kind: "book", x: 560, y: 2560, rot: .3, fixed: true}); burst(560, 2560, "#9fd8ff", 18); sfx("good"); await say("v7"); await speak(hero, "v8");
+      await pop(0, 30); guest.x = hero.x - 8; guest.y = hero.y; guest.inside = 1; look(hero.x, hero.y, 4.2, 60); await say("v9"); await pop(7, 20); sfx("laugh"); shake = 16; await speak(hero, "v10"); await pop(0, 20); guest.inside = 0;
+      guest.x = 760; guest.y = 2560; look(700, 2530, 1.8, 50); await pop(62, 50); await say("v11"); await fade(1, 50);
+    });
+    nextStage();
+  },
+
+  async field() {
+    reset("field"); bloom = 9999; night = .25; place(0, 120, -Math.PI/2); Snd.mood("wonder"); rain = {list: [], hp: 3, safe: 0};
+    say("r0"); goal("Уворачивайтесь от следов", "Что проходит сквозь мир"); await wait(170);
+    const R = Math.random, spot = close => { const a = R()*TAU, d = close ? R()*40 : 80 + R()*130; return [clamp(hero.x*.7 + Math.cos(a)*d, -330, 330), clamp(hero.y*.7 + Math.sin(a)*d, -300, 300)]; };
+    const waves = [["r1", ["sphere", "sphere", "sphere"], 95], ["r2", ["cone", "cone", "cone"], 110], ["r3", ["cube", "cube", "cube"], 150], ["r4", ["torus", "torus", "torus"], 140], ["r5", ["sphere", "cube", "cone", "torus", "cube", "sphere", "torus"], 120]];
+    for (const [id, list, size] of waves) {
+      Snd.mood(id === "r5" ? "chase" : "wonder"); say(id);
+      for (;;) {
+        rain.hp = 3; rain.safe = 60; let n = 0, at = 0;
+        await until(() => { if (n < list.length && at-- <= 0) { const [x, y] = spot(n % 3 === 0); fall(list[n], x, y, size*(.85 + R()*.3)); n++; at = id === "r5" ? 70 : 130; } return rain.hp <= 0 || (n === list.length && !rain.list.length); });
+        if (rain.hp > 0) break;
+        rain.list = []; flash = .8; toast("Затоптали следами", "Отходите, как только увидите жёлтую метку.", 150); await wait(90);
+      }
+      sfx("good");
+    }
+    Snd.mood("wonder"); goal(""); guest = {x: 0, y: -150, r: 0};
+    await scene(async () => {
+      tween(80, k => { guest.r = 80*k; }); await speak(hero, "r6"); walk(hero, 0, -20, 2.4); look(0, -70, 1.8, 90); await say("r7"); await speak(hero, "r8");
+      sfx("whoosh"); say("r9"); await tween(170, k => { hero.lift = k; hero.scale = 1 + k*2.4; shake = 12*k; guest.r = 80 + 260*k; cam.lock = {x: 0, y: -70 + 50*k, z: 1.8 - .7*k}; flash = Math.max(0, k*1.9 - 1); }, t => t*t); await wait(20);
+    });
+    hero.lift = 0; nextStage();
+  },
+
+  // эпилог второй главы снова идёт на Плоскости
+  async cell() {
+    reset(); bloom = 0; night = .2; place(2720, 780, -Math.PI/2); Snd.mood("jail"); black(); $("eye").hidden = true;
+    const ci = actor("circle", 2720, 470, {r: 46, hue: "#ffd84a", iris: "#c79a10", crown: true, a: Math.PI/2, still: true}), br = actor(4, 2880, 560, {r: 26, hue: "#ffcf9a", iris: "#8f6a3a", seed: 15, still: true, faceTo: hero});
+    for (let i = 0; i < 12; i++) { const q = i < 6 ? 2.2 + i*.28 : -.46 + (i-6)*.28; actor(["circle", 6, 5][i % 3], 2720 + 300*Math.cos(q), 620 + 300*Math.sin(q), {r: 24, seed: i + 60, still: true, faceTo: hero}); }
+    for (const s of [-1, 1]) actor("soldier", 2720 + s*90, 830, {r: 22, hue: "#ff5a4a", iris: "#d02828", a: -Math.PI/2, still: true});
+    await scene(async () => {
+      cam.lock = {x: 2720, y: 660, z: 1}; fade(0, 70); look(2720, 640, 1.35, 260); await speak(hero, "o0"); look(2720, 520, 1.9, 60); await speak(ci, "o1"); look(hero.x, hero.y - 40, 2, 60); await speak(hero, "o2"); ring(hero.x, hero.y, "#ffd27a", 4);
+      await wait(40); br.faceTo = null; br.a = 0; look(2720, 500, 1.7, 40); await speak(ci, "o3"); sfx("gate"); shake = 14; await fade(1, 50); await card("Семь лет спустя", "", 70);
+    });
+    reset(); $("eye").hidden = true; bars.off = false; bloom = 0; night = .62; place(3620, 420, Math.PI); furn.push({k: "bed", x: 3690, y: 320, hue: "#8d95cc"}); const bed = furn[furn.length-1];
+    const guard = actor("soldier", 3300, 300, {r: 22, hue: "#ff5a4a", iris: "#d02828", a: Math.PI/2, still: true}), sh = actor(6, 3180, 400, {r: 23, hue: "#5fe3a5", iris: "#2f9e6f", seed: 5, a: 0, still: true});
+    await scene(async () => {
+      cam.lock = {x: 3600, y: 390, z: 1.5}; fade(0, 70); look(3600, 390, 2.3, 200); await speak(hero, "o4"); look(3470, 390, 2, 60); guard.faceTo = sh; sfx("gate"); bars.off = true; await walk(sh, 3500, 390, 3); bars.off = false; sfx("gate");
+      for (const [x, y] of [[3440, 320], [3500, 455], [3570, 310]]) items.push({kind: "layer", x, y, rot: x % 3*.3 - .3}); sfx("pick"); await speak(sh, "o5"); await speak(hero, "o6"); cam.lock = null; look(3560, 385, 2.1, 50);
+    });
+    pile = {x: 3560, y: 390, n: 0, up: 0}; for (let i = 0; i < 3; i++) slots.push({x: pile.x, y: pile.y, kind: "layer", lock: true, grab: 70, hidden: true, on: it => { it.up = pile.n++; items.sort((a, b) => (a.up ?? 9) - (b.up ?? 9)); burst(pile.x, pile.y, HUES[pile.n + 1], 20); goal(`Сложите все слои на одно место: ${pile.n} из 3`, "Урок Шестика, семь лет спустя"); }});
+    goal("Сложите все слои на одно место: 0 из 3", "Урок Шестика, семь лет спустя"); mark = pile; await until(() => pile.n === 3); mark = null; goal("");
+    await scene(async () => {
+      Snd.mood("color"); look(3560, 370, 2.7, 80); walk(hero, 3662, 420, 3); await walk(sh, 3478, 440, 3); sh.faceTo = pile; hero.a = Math.PI; await wait(20); sfx("magic"); tween(150, k => { pile.up = k; }); night = .5; await speak(sh, "o7"); await speak(hero, "o8"); burst(pile.x, pile.y - 30, "#ffd27a", 40, 7); await wait(50);
+      guest = {x: 3470, y: 340, r: 0}; sh.faceTo = guest; Snd.mood("wonder"); sfx("magic"); look(3555, 385, 2.2, 80); await tween(110, k => { guest.r = 44*k; }); guard.scared = 1; await say("o9"); bloom = 1; ring(SHOP.x, SHOP.y, "#ffffff", 14, 420);
+      look(3000, 1500, .42, 420); sfx("whoosh"); tween(170, k => { hero.lift = k; hero.scale = 1 + k*2; sh.scale = 1 + k*2; flash = 0; }, t => t*t); await tween(430, k => { bloom = k*5400; night = .5*(1-k); }, linear);
+      await tween(60, k => { flash = k; }); $("fade").style.background = "#fff"; $("fade").style.opacity = 1; hero.lift = 0; hero.scale = 1; await wait(30); $("fade").style.background = "#000";
+      await card("Вверх, а не на север", "По мотивам «Флатландии» Эдвина Эбботта, 1884. Спасибо за игру!", 380);
+    });
+    furn.splice(furn.indexOf(bed), 1); G.ended = true; titled = false; G.started = false; G.chapter = null; $("fade").style.opacity = 0; goal(""); store.set({}); openMenu(true);
+  }
+};
+// отложенное действие в игровых тактах
+const setTimeoutG = (n, f) => { wait(n).then(f); };
+const mixAny = (a, b, t) => { const p = q => q[0] === "#" ? rgb(q) : q.match(/\d+/g).map(Number), x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], t))).join()})`; };
+
+// ---------- рисунок ----------
+const tile = document.createElement("canvas"); tile.width = tile.height = 512;
+{
+  const g = tile.getContext("2d"), rnd = seeded(21); g.fillStyle = "#0b0f4e"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 260; i++) { const x = rnd()*512, y = rnd()*512, r = 20 + rnd()*60, d = g.createRadialGradient(x, y, 0, x, y, r); const q = rnd() < .5; d.addColorStop(0, q ? "rgba(52,64,190,.16)" : "rgba(4,4,34,.2)"); d.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = d; for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { g.setTransform(1, 0, 0, 1, ox, oy); g.fillRect(x-r, y-r, 2*r, 2*r); } g.setTransform(1, 0, 0, 1, 0, 0); }
+  g.strokeStyle = "rgba(130,150,255,.085)"; g.lineWidth = 1;
+  for (let i = 0; i <= 512; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+  for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(190,200,255,${rnd()*.16})`; g.fillRect(rnd()*512, rnd()*512, 1.4, 1.4); }
+}
+let ground = null, dark = document.createElement("canvas");
+
+function plant(p, t, k) {
+  const leaf = mix("#6a73b8", "#4fd07a", k), flower = mix("#b9c0ea", p.hue, k);
+  c.save(); c.translate(p.x, p.y); c.rotate(.09*Math.sin(t/900 + p.seed));
+  for (let i = 0; i < p.n; i++) { c.rotate(TAU/p.n); c.fillStyle = leaf; c.beginPath(); c.moveTo(p.r*.3, 0); c.quadraticCurveTo(p.r*.8, -p.r*.42, p.r*1.35, 0); c.quadraticCurveTo(p.r*.8, p.r*.42, p.r*.3, 0); c.fill(); c.strokeStyle = "rgba(0,0,30,.4)"; c.lineWidth = 1; c.beginPath(); c.moveTo(p.r*.3, 0); c.lineTo(p.r*1.2, 0); c.stroke(); }
+  for (let i = 0; i < p.n; i++) { c.rotate(TAU/p.n); disc(c, p.r*.34, 0, p.r*.2, flower); } disc(c, 0, 0, p.r*.2, mix("#e8ebff", "#fff2a8", k));
+  c.restore(); if (k > .1) glow(c, p.x, p.y, p.r*1.7, p.hue, .22*k);
+}
+function furniture(f, k) {
+  const h = mix("#8d95cc", f.hue, k); c.save(); c.translate(f.x, f.y);
+  if (f.k === "bed") { c.fillStyle = "#0a0a30"; c.fillRect(-42, -26, 84, 52); c.fillStyle = h; c.globalAlpha = .75; c.fillRect(-18, -22, 56, 44); c.globalAlpha = 1; c.fillStyle = "#eef0ff"; c.fillRect(-38, -18, 16, 36); c.strokeStyle = h; c.lineWidth = 3; c.strokeRect(-42, -26, 84, 52); }
+  else if (f.k === "rug") for (let i = 3; i > 0; i--) { c.strokeStyle = h; c.globalAlpha = .2 + .12*i; c.lineWidth = 4; trace(c, ngon(5, i*15, -Math.PI/2)); c.stroke(); }
+  else { c.fillStyle = "#1a1446"; trace(c, ngon(6, 34)); c.fill(); c.strokeStyle = h; c.lineWidth = 4; c.stroke(); disc(c, -8, 5, 7, "#eef0ff"); disc(c, 11, -7, 5, h); }
+  c.restore();
+}
+function drawGuest(t) {
+  const {x, y, r} = guest; if (r < .5) return;
+  glow(c, x, y, r*2.1 + 12, "#9fd8ff", .8);
+  const g = c.createRadialGradient(x - r*.3, y - r*.3, r*.05, x, y, r); g.addColorStop(0, "#ffffff"); g.addColorStop(.35, "#bfe8ff"); g.addColorStop(.8, "#4f8df0"); g.addColorStop(1, "#cfe9ff"); disc(c, x, y, r, g);
+  c.strokeStyle = "#ffffff99"; c.lineWidth = 1.5; for (let i = 1; i < 4; i++) { c.beginPath(); c.arc(x, y, r*((i/4 + t/2600) % 1), 0, TAU); c.stroke(); }
+  c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+}
+function item(it) {
+  c.save(); c.translate(it.x, it.y); c.rotate(it.rot || 0);
+  if (it.kind === "tile") { const k = Math.max(.35, colorAt(it.x, it.y)); c.fillStyle = mix("#6a74bd", "#ffb24a", k); c.fillRect(-19, -19, 38, 38); c.strokeStyle = "#fff3d6"; c.lineWidth = 2.5; c.strokeRect(-19, -19, 38, 38); c.strokeStyle = "#ffffff55"; c.strokeRect(-11, -11, 22, 22); if (!it.slot) glow(c, 0, 0, 46, "#ffd27a", .35 + .15*Math.sin(G.t/12)); }
+  if (it.kind === "paint") { glow(c, 0, 0, 60, it.color, .7); disc(c, 0, 0, 19, "#0b0b2e"); disc(c, 0, 0, 15, it.color); disc(c, -4, -5, 4, "#ffffffbb"); c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 19, 0, TAU); c.stroke(); }
+  if (it.kind === "layer") { const q = it.slot ? it.up : 0, u = pile ? pile.up : 0; c.rotate(-(it.rot || 0)); c.translate(-q*12*u, -q*21*u); c.rotate(it.rot || 0); for (let i = 0; i < 9; i++) { c.fillStyle = [ "#ff9a7a", "#ffd07a", "#8fe0b0"][it.slot ? q : 1]; c.globalAlpha = .86; c.fillRect(-31 + i % 3*21, -31 + Math.floor(i/3)*21, 20, 20); c.globalAlpha = 1; c.strokeStyle = "#2a1636"; c.lineWidth = 1.4; c.strokeRect(-31 + i % 3*21, -31 + Math.floor(i/3)*21, 20, 20); } if (!it.slot) glow(c, 0, 0, 62, "#ffd27a", .3 + .12*Math.sin(G.t/12)); }
+  if (it.kind === "book") { c.fillStyle = "#f4ecd2"; c.fillRect(-17, -12, 34, 24); c.strokeStyle = "#c0562f"; c.lineWidth = 2.5; c.strokeRect(-17, -12, 34, 24); c.strokeStyle = "#8f88a8"; c.lineWidth = 1; for (let i = -6; i <= 6; i += 4) { c.beginPath(); c.moveTo(-12, i); c.lineTo(12, i); c.stroke(); } }
+  c.restore();
+}
+function slotArt(s, t) {
+  if (s.hidden) return;
+  if (s.pad) { const col = s.on ? "#ffd27a" : "#8f98d8"; glow(c, s.x, s.y, 80, col, s.on ? .8 : .25); c.save(); c.translate(s.x, s.y); c.strokeStyle = col; c.lineWidth = 4; c.setLineDash(s.on ? [] : [9, 7]); trace(c, s.n === 3 ? ngon(3, 44, 0) : ngon(s.n, 42)); c.stroke(); c.setLineDash([]); c.restore(); c.fillStyle = col; c.font = "600 17px 'Segoe UI'"; c.textAlign = "center"; c.fillText(s.t, s.x, s.y + 66); }
+  else if (s.pot) { glow(c, s.x, s.y, 110, "#b57cff", .4); disc(c, s.x, s.y, 56, "#0a0a2c"); disc(c, s.x, s.y, 48, s.color); for (let i = 0; i < 5; i++) disc(c, s.x + 30*Math.cos(t/500 + i*2), s.y + 30*Math.sin(t/430 + i*1.7), 4 + 2*Math.sin(t/200 + i), "#ffffff33"); c.strokeStyle = "#d9dcff"; c.lineWidth = 6; c.beginPath(); c.arc(s.x, s.y, 54, 0, TAU); c.stroke(); }
+  else if (s.jar) { if (s.on) glow(c, s.x, s.y, 80, s.hue, .9); disc(c, s.x, s.y, 24, s.on ? s.hue : "#0a0a2c"); c.strokeStyle = s.hue; c.lineWidth = 4; c.beginPath(); c.arc(s.x, s.y, 24, 0, TAU); c.stroke(); }
+  else { c.strokeStyle = s.full ? "#ffffff22" : "#ffd27a"; c.lineWidth = 2; c.setLineDash([6, 5]); c.strokeRect(s.x-20, s.y-20, 40, 40); c.setLineDash([]); }
+}
+function walls(box) {
+  c.lineCap = "round";
+  for (const pass of [0, 1, 2]) for (const s of segs) {
+    if (s.off && !s.gate) continue;
+    if (Math.max(s.x1, s.x2) < box[0] || Math.min(s.x1, s.x2) > box[2] || Math.max(s.y1, s.y2) < box[1] || Math.min(s.y1, s.y2) > box[3]) continue;
+    let {x1, y1, x2, y2} = s; const k = colorAt((x1+x2)/2, (y1+y2)/2);
+    if (pass === 0) { c.strokeStyle = "rgba(2,2,20,.75)"; c.lineWidth = s.w + 7; }
+    if (pass === 1) { c.strokeStyle = mix("#8a92cf", s.hue, k); c.lineWidth = s.w; }
+    if (pass === 2) { c.strokeStyle = k > .5 ? "rgba(255,255,255,.65)" : "rgba(225,230,255,.5)"; c.lineWidth = Math.max(1.5, s.w*.2); }
+    const bar = (a, b, d, e) => { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); };
+    if (s.gate && s.off) { bar(x1, y1, x1, y1 + 26); bar(x2, y2 - 26, x2, y2); } else if (s.gate) { for (let i = 0; i < 7; i++) bar(x1 - 13, y1 + 12 + i*26, x1 + 13, y1 + 12 + i*26); bar(x1, y1, x2, y2); } else bar(x1, y1, x2, y2);
+  }
+}
+function drawCity(W, H, t, opt = {}) {
+  const k = cam.k, vw = W/k, vh = H/k, sx = (Math.random()-.5)*shake, sy = (Math.random()-.5)*shake, x0 = cam.x - vw/2 + sx, y0 = cam.y - vh/2 + sy, box = [x0 - 80, y0 - 80, x0 + vw + 80, y0 + vh + 80];
+  const seen = o => o.x > box[0] && o.x < box[2] && o.y > box[1] && o.y < box[3];
+  c.setTransform(k, 0, 0, k, -x0*k, -y0*k);
+  ground = ground || c.createPattern(tile, "repeat"); c.fillStyle = ground; c.fillRect(x0, y0, vw, vh);
+  const city = world === "city";
+  // цвет, вернувшийся на улицы
+  if (bloom > 0) for (let i = 0; i < 26; i++) { const x = (i*977) % CW, y = (i*1409 + 300) % CH, q = city ? colorAt(x, y) : .7; if (q > 0 && x > box[0] - 600 && x < box[2] + 600 && y > box[1] - 600 && y < box[3] + 600) glow(c, city ? x : (i % 5 - 2)*260, city ? y : (i % 4 - 1.5)*240, 520, HUES[i % 7], .2*q*(city ? 1 : .35)); }
+  if (city) {
+    for (const f of floors) { if (f.x < box[0] - 420 || f.x > box[2] + 420 || f.y < box[1] - 420 || f.y > box[3] + 420) continue; const q = colorAt(f.x, f.y); trace(c, f.pts); c.fillStyle = "rgba(5,5,38,.62)"; c.fill(); c.globalAlpha = .1 + .13*q; c.fillStyle = mix("#7d86cf", f.hue, q); c.fill(); c.globalAlpha = 1; }
+    c.strokeStyle = mix("#6d76c2", "#ffd27a", clamp(bloom/4000, 0, 1)); c.globalAlpha = .35; c.lineWidth = 3; for (const r of [150, 300, 440]) { trace(c, ngon(r > 400 ? 12 : 6, r).map(p => [p[0] + MARKET.x, p[1] + MARKET.y])); c.stroke(); } c.globalAlpha = 1;
+    for (const f of furn) if (seen(f)) furniture(f, colorAt(f.x, f.y));
+    for (const p of plants) if (seen(p)) plant(p, t, colorAt(p.x, p.y));
+    c.fillStyle = "#0c0c34"; c.fillRect(CAB.x - CAB.w/2, CAB.y - CAB.h/2, CAB.w, CAB.h); for (let i = 0; i < 4; i++) { c.fillStyle = mix("#8d95cc", HUES[i+1], colorAt(CAB.x, CAB.y)); c.fillRect(CAB.x - 30 + i*15, CAB.y - 16, 10, 32); }
+    SHARDS.forEach(([x, y], i) => { if (G.shards.has(i) || !seen({x, y}) || opt.clean) return; glow(c, x, y, 42 + 8*Math.sin(t/300 + i), HUES[i % 7], .8); c.save(); c.translate(x, y); c.rotate(t/900); c.fillStyle = HUES[i % 7]; trace(c, [[0, -12], [8, 0], [0, 12], [-8, 0]]); c.fill(); c.fillStyle = "#ffffffaa"; trace(c, [[0, -12], [8, 0], [0, 0]]); c.fill(); c.restore(); });
+  } else { c.strokeStyle = "#8fb4ff66"; c.lineWidth = 4; c.setLineDash([18, 14]); c.beginPath(); c.arc(0, 0, 460, 0, TAU); c.stroke(); c.setLineDash([]); for (let i = 0; i < 26; i++) { const a = i*TAU/26; plant({x: 540*Math.cos(a) + i % 3*30, y: 540*Math.sin(a), r: 20 + i % 4*6, n: 5 + i % 3, hue: HUES[i % 7], seed: i}, t, 1); } }
+
+  for (const l of lanes) if (l.warn) { const n = (G.t + l.phase) % l.period; c.strokeStyle = `rgba(255,70,60,${.25 + .5*(n/50)})`; c.lineWidth = 30; c.lineCap = "butt"; c.setLineDash([22, 12]); c.beginPath(); c.moveTo(l.x1, l.y1); c.lineTo(l.x2, l.y2); c.stroke(); c.setLineDash([]); }
+  for (const s of slots) slotArt(s, t);
+  if (mark && !G.cut) { const q = (G.t % 70)/70; c.strokeStyle = `rgba(255,210,122,${1 - q})`; c.lineWidth = 4; c.beginPath(); c.arc(mark.x, mark.y, 30 + 46*q, 0, TAU); c.stroke(); }
+  for (const it of items) item(it);
+  if (pile && pile.up > 0) { c.strokeStyle = "#fff"; c.lineWidth = 2; c.globalAlpha = pile.up; const U = pile.up*2; for (const [a, b] of [[-31, 31], [32, 31], [32, -31]]) { c.beginPath(); c.moveTo(pile.x + a, pile.y + b); c.lineTo(pile.x + a - 12*U, pile.y + b - 21*U); c.stroke(); } c.strokeRect(pile.x - 31 - 12*U, pile.y - 31 - 21*U, 63, 63); c.globalAlpha = 1; }
+  if (rain) for (const b of rain.list) {
+    const col = RC[b.kind];
+    if (b.wait > 0) { const q = 1 - Math.min(1, b.wait/75); c.strokeStyle = "#ffd93b"; c.globalAlpha = .4 + .6*Math.abs(Math.sin(b.wait/6)); c.lineWidth = 4; c.setLineDash([12, 9]); c.beginPath(); c.arc(b.x, b.y, b.max, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = .13*q + .04; disc(c, b.x, b.y, b.max*q, "#ffd93b"); c.globalAlpha = 1; continue; }
+    for (const P of b.polys || []) { const mx = P.reduce((q, p) => q + p[0], 0)/P.length, my = P.reduce((q, p) => q + p[1], 0)/P.length; glow(c, mx, my, b.R*1.4, col, .5); trace(c, P); c.fillStyle = "#140a2a"; c.fill(); c.globalAlpha = .55; c.fillStyle = col; c.fill(); c.globalAlpha = 1; c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); }
+  }
+  if (guest && !guest.inside) drawGuest(t);
+  for (const a of actors) if (seen(a)) { a.tint = a.tint === 1 && bloom === 0 ? 1 : colorAt(a.x, a.y); if (world !== "city") a.tint = 1; else if (a.kind === "soldier") a.tint = Math.max(.55, a.tint); drawActor(c, a, t); }
+  if (!opt.clean && !hero.hide) {
+    hero.tint = world === "city" ? colorAt(hero.x, hero.y) : 1;
+    if (hero.lift) { c.globalAlpha = .4*(1 - hero.lift); c.fillStyle = "#000"; c.beginPath(); c.ellipse(hero.x, hero.y + 60*hero.lift, 34 + 40*hero.lift, 30 + 30*hero.lift, 0, 0, TAU); c.fill(); c.globalAlpha = 1; }
+    glow(c, hero.x, hero.y, 80, "#ffb45e", .35); if (hero.stun && G.t % 6 < 3) c.globalAlpha = .5; drawActor(c, hero, t); c.globalAlpha = 1;
+    if (hero.sleep) { c.fillStyle = "#cfd6ff"; c.font = "16px 'Segoe UI'"; for (let i = 0; i < 3; i++) { const q = (t/1400 + i/3) % 1; c.globalAlpha = 1 - q; c.fillText("z", hero.x + 18 + q*22, hero.y - 18 - q*34); } c.globalAlpha = 1; }
+  }
+  if (guest && guest.inside) drawGuest(t);
+  if (city) walls(box);
+  c.globalCompositeOperation = "lighter"; for (const l of lamps) if (seen(l)) { const q = colorAt(l.x, l.y), col = q > .5 ? l.hue : "#aab4ff"; c.globalCompositeOperation = "source-over"; glow(c, l.x, l.y, l.post ? 190 : 40, col, l.post ? .34 : .55); if (l.post) disc(c, l.x, l.y, 6, "#fff8dc"); } c.globalCompositeOperation = "source-over";
+  for (const o of rings) { c.globalAlpha = o.life/o.max*.7; c.strokeStyle = o.color; c.lineWidth = 2.5; c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.stroke(); } c.globalAlpha = 1;
+  for (const o of sparks) { c.globalAlpha = Math.min(1, o.life/25)*(o.big ? .4 : 1); disc(c, o.x, o.y, o.big ? o.life*.8 : 3, o.color); } c.globalAlpha = 1;
+  if (opt.clean) return;
+
+  if (fog) for (let i = 0; i < 9; i++) { const x = ((i*733 + t*.012) % (CW + 800)) - 400, y = (i*911) % CH; glow(c, x, y, 620, "#8f9ce0", .15); }
+  // темнота с пятнами света
+  const d = dark.getContext("2d"), q = 4, DW = Math.ceil(W/q), DH = Math.ceil(H/q); if (dark.width !== DW || dark.height !== DH) { dark.width = DW; dark.height = DH; }
+  d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = "source-over"; d.clearRect(0, 0, DW, DH); const v = d.createRadialGradient(DW/2, DH/2, DH*.3, DW/2, DH/2, DW*.66); v.addColorStop(0, `rgba(2,2,22,${night*.8})`); v.addColorStop(1, `rgba(2,2,22,${Math.min(.95, .5 + night*.5)})`); d.fillStyle = v; d.fillRect(0, 0, DW, DH);
+  if (night > 0) { d.globalCompositeOperation = "destination-out"; const hole = (x, y, r, a) => { const X = (x-x0)*k/q, Y = (y-y0)*k/q, R = r*k/q; if (X < -R || Y < -R || X > DW+R || Y > DH+R) return; const g = d.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)"); d.fillStyle = g; d.fillRect(X-R, Y-R, 2*R, 2*R); }; hole(hero.x, hero.y, 240, .9); for (const l of lamps) if (l.post && seen(l)) hole(l.x, l.y, 230, .8); if (guest) hole(guest.x, guest.y, guest.r*4 + 20, .95); }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(dark, 0, 0, W, H);
+  c.setTransform(k, 0, 0, k, -x0*k, -y0*k);
+  // огоньки над теми, кто расскажет новое, и короткие приветствия
+  c.textAlign = "center"; c.font = "15px 'Segoe UI'";
+  for (const a of actors) { if (!seen(a) || G.cut) continue; if (a.note) { const id = acts.find(q => q.who === a); const fresh = id && !G.facts.has(FACT[actors.filter(b => b.note).indexOf(a)][0]); if (fresh) { const y = a.y - 46 - 3*Math.sin(t/250); glow(c, a.x, y, 26, "#ffd27a"); disc(c, a.x, y, 5, "#fff2c4"); } } if (a.bubble > 0) { c.globalAlpha = Math.min(1, a.bubble/30); c.fillStyle = "#e9ecff"; c.fillText(a.cry, a.x, a.y - a.r - 20); c.globalAlpha = 1; } }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (mark && !G.cut) { const X = (mark.x-x0)*k, Y = (mark.y-y0)*k, m = 60; if (X < m || Y < m || X > W-m || Y > H-m) { const a = Math.atan2(Y-H/2, X-W/2), R = Math.min((W/2-m)/Math.abs(Math.cos(a) || .001), (H/2-m*1.4)/Math.abs(Math.sin(a) || .001)); c.save(); c.translate(W/2 + R*Math.cos(a), H/2 + R*Math.sin(a)); c.rotate(a); glow(c, 0, 0, 50, "#ffd27a", .6); c.fillStyle = "#ffd27a"; trace(c, [[22, 0], [-12, -14], [-5, 0], [-12, 14]]); c.fill(); c.restore(); } }
+  if (rain && !G.cut) inset(W, H, t);
+  if (flash > .02) { c.fillStyle = `rgba(255,255,255,${Math.min(1, flash)})`; c.fillRect(0, 0, W, H); }
+}
+// «как это видит Сфера»: то же тело сбоку, и Плоскость, которая его режет
+function inset(W, H, t) {
+  const S = Math.min(W*.24, H*.36), X = W - S - 22, Y = H - S - 22, b = rain.list.find(o => !(o.wait > 0)) || rain.list[0];
+  c.fillStyle = "rgba(6,6,36,.82)"; c.fillRect(X, Y, S, S); c.strokeStyle = "#9fd8ff88"; c.lineWidth = 2; c.strokeRect(X, Y, S, S); c.fillStyle = "#a9acd6"; c.font = `${S*.062}px 'Segoe UI'`; c.textAlign = "center"; c.fillText("так это видит Сфера", X + S/2, Y + S*.09);
+  const ax = X + S/2, ay = Y + S*.56, f = S/440, P = p => { const q = t/1800, x = p[0]*Math.cos(q) - p[1]*Math.sin(q), y = p[0]*Math.sin(q) + p[1]*Math.cos(q); return [ax + x*f, ay - p[2]*f*.93 + y*f*.36]; };
+  const plane = () => { c.fillStyle = "rgba(90,120,255,.35)"; trace(c, [[-140, -140], [140, -140], [140, 140], [-140, 140]].map(([x, y]) => P([x, y, 0]))); c.fill(); c.strokeStyle = "#9fb4ff"; c.lineWidth = 2; c.stroke(); };
+  const z = b ? (b.wait > 0 ? b.ext + b.wait*1.1 : b.z) : 0, part = up => { c.strokeStyle = RC[b.kind]; c.lineWidth = 1.6; c.beginPath(); for (const [p, q] of b.wire) { if (((p[2]+q[2])/2 + z > 0) !== up) continue; c.moveTo(...P([p[0], p[1], p[2] + z])); c.lineTo(...P([q[0], q[1], q[2] + z])); } c.stroke(); };
+  if (b) part(false); plane(); if (b && b.polys && !(b.wait > 0)) for (const Q of b.polys) { trace(c, Q.map(p => P([p[0]-b.x, p[1]-b.y, 0]))); c.fillStyle = "#fff8"; c.fill(); } if (b) part(true);
+  for (let i = 0; i < 3; i++) { const x = W/2 + (i-1)*34; c.fillStyle = i < rain.hp ? "#ff5570" : "#ffffff22"; disc(c, x - 5, 40, 7, c.fillStyle); disc(c, x + 5, 40, 7, c.fillStyle); trace(c, [[x-11, 43], [x+11, 43], [x, 56]]); c.fill(); }
+}
+function drawLineWorld(W, H, t) {
+  const k = cam.k, w = lineW, sx = (Math.random()-.5)*shake; c.setTransform(1, 0, 0, 1, 0, 0);
+  const bg = c.createRadialGradient(W/2, H/2, 0, W/2, H/2, W*.7); bg.addColorStop(0, w.angry ? "#3a0718" : "#1a0b3a"); bg.addColorStop(1, "#020208"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.setTransform(k, 0, 0, k, W/2 - (cam.x + sx)*k, H/2 - cam.y*k);
+  for (let i = 0; i < 70; i++) { c.globalAlpha = .25 + .2*Math.sin(t/700 + i); disc(c, (i*271) % 1500 - 750, (i*137) % 520 - 260, 1.1, "#cbb8ff"); } c.globalAlpha = 1;
+  c.strokeStyle = "#8f7dff"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2000, 0); c.lineTo(2000, 0); c.stroke();
+  for (let i = 0; i < 12; i++) glow(c, ((i*190 + t*.06) % 2200) - 1100, 0, 22, i % 2 ? "#8ad8ff" : "#ff9ecb", .8);
+  for (const m of w.men) { const x = m.x + 6*Math.sin(t/500 + m.x); glow(c, x, 0, 16 + m.len, m.hue, .6); c.strokeStyle = m.hue; c.lineCap = "round"; c.lineWidth = 4; c.beginPath(); c.moveTo(x - m.len/2, 0); c.lineTo(x + m.len/2, 0); c.stroke(); }
+  drawActor(c, {x: w.king.x, y: 0, a: Math.PI, line: w.king.len, hue: w.angry ? "#ff4a4a" : "#ffd84a", tint: 1, speak: w.king.speak, iris: "#8a2be2", seed: 1}, t);
+  for (const o of rings) { c.globalAlpha = o.life/o.max; c.strokeStyle = o.color; c.lineWidth = 1.5; c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.stroke(); } c.globalAlpha = 1;
+  hero.tint = 1; glow(c, hero.x, hero.y, 70, "#ffb45e", .4); c.globalAlpha = .88; drawActor(c, hero, t); c.globalAlpha = 1;
+  if (w.q) { const [a, b] = w.q; glow(c, (a+b)/2, 0, (b-a)*.9, "#ffffff", .7); c.strokeStyle = "#fff"; c.lineWidth = 4.5; c.beginPath(); c.moveTo(a, 0); c.lineTo(b, 0); c.stroke(); }
+  if (w.show && !G.cut) {
+    const y = 78, m = hero.x, u = UNIT; c.textAlign = "center"; c.font = "13px 'Segoe UI'"; c.fillStyle = "#a9acd6"; c.fillText("Король видит только это:", m, y - 18);
+    const good = w.want && Math.abs(w.len - w.want) < .052; c.lineWidth = 5; c.strokeStyle = good ? "#7ff0b0" : "#fff"; c.beginPath(); c.moveTo(m - w.len*u/2, y); c.lineTo(m + w.len*u/2, y); c.stroke();
+    if (w.want) { c.strokeStyle = "#ffd27a"; c.lineWidth = 2; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(m + s*w.want*u/2, y - 9); c.lineTo(m + s*w.want*u/2, y + 9); c.stroke(); } }
+    c.fillStyle = good ? "#7ff0b0" : "#fff"; c.font = "18px 'Segoe UI'"; c.fillText(w.len.toFixed(2).replace(".", ","), m, y + 28);
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+// полоска внизу: честный вид изнутри Плоскости, по лучу на каждый столбик
+const stripC = $("strip").getContext("2d");
+function drawStrip() {
+  const S = [], A = []; for (const s of segs) if (!s.off && Math.min(s.x1, s.x2) < hero.x + 700 && Math.max(s.x1, s.x2) > hero.x - 700 && Math.min(s.y1, s.y2) < hero.y + 700 && Math.max(s.y1, s.y2) > hero.y - 700) S.push(s);
+  for (const a of actors) if (Math.hypot(a.x-hero.x, a.y-hero.y) < 700) A.push(a);
+  for (let i = 0; i < 190; i++) {
+    const q = hero.a + (i/189 - .5)*2.6, dx = Math.cos(q), dy = Math.sin(q); let best = 700, hue = null, dim = 1;
+    for (const s of S) { const ex = s.x2-s.x1, ey = s.y2-s.y1, det = dx*ey - dy*ex; if (!det) continue; const ax = s.x1-hero.x, ay = s.y1-hero.y, d = (ax*ey - ay*ex)/det, u = (ax*dy - ay*dx)/det; if (d > 0 && d < best && u >= 0 && u <= 1) { best = d; hue = mixAny("#8a92cf", s.hue, colorAt(s.x1, s.y1)); dim = 1; } }
+    for (const a of A) { const ax = a.x-hero.x, ay = a.y-hero.y, d = ax*dx + ay*dy, off = Math.abs(ax*dy - ay*dx), r = a.line ? 4 + a.line/2*Math.abs(Math.sin(a.a-q)) : a.r; if (d > 0 && off < r && d - r < best) { best = d - r*.6; hue = mixAny("#dfe3ff", a.hue, colorAt(a.x, a.y)); dim = 1 - .55*off/r; } }
+    const b = hue ? dim*Math.exp(-Math.max(0, best)/260) : 0; stripC.fillStyle = "#070a2c"; stripC.fillRect(i*2, 0, 2, 11); if (b > 0) { stripC.globalAlpha = Math.min(1, b*1.3); stripC.fillStyle = hue; stripC.fillRect(i*2, 0, 2, 11); stripC.globalAlpha = 1; }
+  }
+}
+function draw(t) {
+  const [W, H] = fit(cv); if (!cam.k) stepCam();
+  if (world === "line") { drawLineWorld(W, H, t); return; }
+  drawCity(W, H, t); if (world === "city" && !G.cut && G.t % 2 === 0) drawStrip();
+}
+let titled = false;
+function title(t) {
+  const [W, H] = fit(cv); if (!titled) { titled = true; reset(); citizens(70); hero.hide = true; bloom = 9999; $("eye").hidden = true; $("count").innerHTML = ""; }
+  for (const a of actors) { a.a += .002*Math.sin(t/900 + a.seed); a.x += Math.cos(a.a)*.25; a.y += Math.sin(a.a)*.25; push(a, a.r); }
+  cam.k = Math.max(W/1500, H/900)*.8; cam.x = 2300 + 1300*Math.sin(t/26000); cam.y = 1650 + 600*Math.cos(t/19000); drawCity(W, H, t);
+}
+// снимок города сверху: в главе второй он станет полом
+function texture(w = 3000) {
+  const keep = {c, cam: {...cam}, bloom, night, world, actors, items, slots, lanes, rings, sparks, rain, guest, mark, shake, flash}, out = document.createElement("canvas"); out.width = w; out.height = w*CH/CW;
+  c = out.getContext("2d"); Object.assign(cam, {x: CW/2, y: CH/2, k: w/CW}); bloom = 9999; world = "city"; actors = []; items = []; slots = []; lanes = []; rings = []; sparks = []; rain = guest = mark = null; shake = flash = 0; ground = null;
+  drawCity(w, out.height, 0, {clean: true}); ground = null;
+  c = keep.c; Object.assign(cam, keep.cam); ({bloom, night, world, actors, items, slots, lanes, rings, sparks, rain, guest, mark, shake, flash} = keep);
+  return out;
+}
+
+ORDER.push([1, "home", "Дом"], [1, "street", "Улицы"], [1, "market", "Рынок"], [1, "chase", "Погоня"], [1, "workshop", "Мастерская цвета"], [1, "dream", "Сон о Прямой"], [1, "sphere", "Гостья"], [1, "field", "Сквозь Плоскость"]);
+CHAPTERS[1] = {stages, step, draw, key, title, begin() { hero.hide = false; }};
+return {hero, texture, segs, CW, CH, HOME, SHOP, JAIL, MARKET, floors, get state() { return {world, actors, items, slots, acts, rain, lineW, carry, mark, cam, trail, lanes, bloom}; }, chord, spr: () => hero.s, near, inPoly};
+})();
+
+</script>
+<script>
+"use strict";
+// Маленький 3D-движок на WebGL2: простые тела, солнце с тенями, туман, светящиеся пятна.
+
+const V3 = {
+  add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]], sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], mul: (a, k) => [a[0]*k, a[1]*k, a[2]*k],
+  dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), norm: a => V3.mul(a, 1/(Math.hypot(a[0], a[1], a[2]) || 1)), mix: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+};
+// матрицы 4×4 по столбцам
+const M4 = {
+  mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3]; return o; },
+  move: (x, y, z) => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]),
+  size: (x, y, z) => new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]),
+  turn(axis, a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array(axis === 0 ? [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1] : axis === 1 ? [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1] : [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); },
+  chain: (...m) => m.reduce((a, b) => M4.mul(a, b)),
+  point: (m, p) => [m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]],
+  look(e, t, up) { const z = V3.norm(V3.sub(e, t)), x = V3.norm(V3.cross(up, z)), y = V3.cross(z, x); return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -V3.dot(x,e),-V3.dot(y,e),-V3.dot(z,e),1]); },
+  persp(f, a, n, r) { const k = 1/Math.tan(f/2); return new Float32Array([k/a,0,0,0, 0,k,0,0, 0,0,(r+n)/(n-r),-1, 0,0,2*r*n/(n-r),0]); },
+  ortho: (s, n, f) => new Float32Array([1/s,0,0,0, 0,1/s,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1])
+};
+
+const GL3 = (() => {
+  const canvas = $("deep"); let gl = null, P = {}, mesh = {}, shadowTex, shadowFbo, white, quadVao; const SH = 2048;
+  const VS = `#version 300 es
+  layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 t;
+  uniform mat4 M,VP,L; out vec3 w,nn; out vec2 uv; out vec4 ls;
+  void main(){ vec4 q=M*vec4(p,1.); w=q.xyz; nn=transpose(inverse(mat3(M)))*n; uv=t; ls=L*q; gl_Position=VP*q; }`;
+  const FS = `#version 300 es
+  precision highp float; precision highp sampler2DShadow;
+  in vec3 w,nn; in vec2 uv; in vec4 ls; out vec4 o;
+  uniform vec4 C; uniform float E,T,G; uniform vec3 eye,sun,sunC,skyC,gndC,fogC; uniform vec2 fog; uniform sampler2D tex; uniform sampler2DShadow sh;
+  void main(){
+    vec3 n=normalize(nn), v=normalize(eye-w); if(dot(n,v)<0.) n=-n;
+    vec4 a=C; if(T>0.){ vec4 x=texture(tex,uv); a=vec4(mix(C.rgb,x.rgb*C.rgb,T),C.a*x.a); if(a.a<.02) discard; }
+    if(G>0.){ vec2 g=abs(fract(abs(n.y)>.7?w.xz/G:abs(n.x)>.7?w.zy/G:w.xy/G)-.5); a.rgb*=1.-.13*smoothstep(.46,.5,max(g.x,g.y)); }
+    vec3 q=ls.xyz*.5+.5; float s=1.; float d=max(dot(n,sun),0.);
+    if(q.z<1. && all(greaterThan(q.xy,vec2(.01))) && all(lessThan(q.xy,vec2(.99)))){ s=0.; float b=.0009+.002*(1.-d); for(int i=-1;i<2;i++) for(int j=-1;j<2;j++) s+=texture(sh,vec3(q.xy+vec2(i,j)/${SH}.*1.2,q.z-b)); s/=9.; }
+    vec3 amb=mix(gndC,skyC,n.y*.5+.5); float rim=pow(1.-max(dot(n,v),0.),3.); vec3 h=normalize(v+sun);
+    vec3 c=a.rgb*(amb+sunC*d*s)+rim*skyC*.28+pow(max(dot(n,h),0.),50.)*s*.35*sunC; c=mix(c,a.rgb,E);
+    float f=smoothstep(fog.x,fog.y,distance(w,eye)); c=mix(c,fogC,f);
+    c=c/(1.+max(c-.75,0.)*.6); o=vec4(pow(c,vec3(.92)),a.a); }`;
+  const SVS = `#version 300 es
+  layout(location=0) in vec3 p; layout(location=2) in vec2 t; uniform mat4 M,VP; out vec2 uv; void main(){ uv=t; gl_Position=VP*M*vec4(p,1.); }`;
+  const SFS = `#version 300 es
+  precision highp float; in vec2 uv; uniform float T; uniform sampler2D tex; void main(){ if(T>0. && texture(tex,uv).a<.5) discard; }`;
+  const KVS = `#version 300 es
+  out vec2 q; void main(){ q=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); gl_Position=vec4(q,.99999,1.); }`;
+  const KFS = `#version 300 es
+  precision highp float; in vec2 q; out vec4 o; uniform vec3 R,U,F,top,mid,low,sun,sunC; uniform float stars;
+  float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  void main(){ vec3 d=normalize(F+R*q.x+U*q.y); vec3 c=d.y>0.?mix(mid,top,pow(d.y,.55)):mix(mid,low,pow(-d.y,.5));
+    float s=max(dot(d,sun),0.); c+=sunC*(pow(s,700.)*2.+pow(s,9.)*.22);
+    if(stars>0.){ vec2 g=vec2(atan(d.x,d.z)*38.,asin(clamp(d.y,-1.,1.))*60.); vec2 i=floor(g); float r=h(i); if(r>.9) c+=stars*smoothstep(-.02,.25,d.y)*smoothstep(.2,.0,length(fract(g)-.5))*(r-.9)*10.*vec3(.9,.92,1.); }
+    o=vec4(c,1.); }`;
+  const GVS = `#version 300 es
+  uniform mat4 VP; uniform vec3 c,R,U; uniform float r; out vec2 q; void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; gl_Position=VP*vec4(c+(R*q.x+U*q.y)*r,1.); }`;
+  const GFS = `#version 300 es
+  precision highp float; in vec2 q; out vec4 o; uniform vec4 C; void main(){ float d=length(q); float k=pow(max(1.-d,0.),2.2); o=vec4(C.rgb*k*C.a,0.); }`;
+  function program(v, f) {
+    const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return {p, u};
+  }
+  // ---------- тела ----------
+  function build(v, idx) {   // v: [x,y,z,nx,ny,nz,u,v]
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(), i = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    for (const [k, n, o] of [[0, 3, 0], [1, 3, 12], [2, 2, 24]]) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 32, o); } gl.bindVertexArray(null); return {vao, n: idx.length};
+  }
+  function polys(list) { const v = [], x = []; for (const f of list) { const n = V3.norm(V3.cross(V3.sub(f[1], f[0]), V3.sub(f[2], f[0]))), b = v.length/8; f.forEach((p, i) => v.push(...p, ...n, [0, 1, 1, 0][i % 4], [0, 0, 1, 1][i % 4])); for (let i = 2; i < f.length; i++) x.push(b, b+i-1, b+i); } return build(v, x); }
+  function lathe(prof, n = 28) {   // профиль: [радиус, y, нормаль r, нормаль y]
+    const v = [], x = []; prof.forEach(([r, y, nr, ny], j) => { for (let i = 0; i <= n; i++) { const a = i/n*TAU; v.push(r*Math.cos(a), y, r*Math.sin(a), nr*Math.cos(a), ny, nr*Math.sin(a), i/n, j/(prof.length-1)); } });
+    for (let j = 0; j < prof.length-1; j++) for (let i = 0; i < n; i++) { const a = j*(n+1)+i, b = a+n+1; x.push(a, b, a+1, a+1, b, b+1); } return build(v, x);
+  }
+  function meshes() {
+    const h = .5, B = [[-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]];
+    mesh.box = polys([[4,5,6,7],[1,0,3,2],[5,1,2,6],[0,4,7,3],[7,6,2,3],[0,1,5,4]].map(f => f.map(i => B[i])));
+    mesh.cube = mesh.box;
+    mesh.ball = lathe(Array.from({length: 19}, (_, i) => { const a = -Math.PI/2 + i/18*Math.PI; return [Math.cos(a), Math.sin(a), Math.cos(a), Math.sin(a)]; }), 32);
+    mesh.cone = lathe([[0, -.5, 0, -1], [1, -.5, 0, -1], [1, -.5, .7, .7], [0, .5, .7, .7]]);
+    mesh.tube = lathe([[0, -.5, 0, -1], [1, -.5, 0, -1], [1, -.5, 1, 0], [1, .5, 1, 0], [1, .5, 0, 1], [0, .5, 0, 1]], 36);
+    const tv = [], ti = []; for (let i = 0; i <= 32; i++) for (let j = 0; j <= 14; j++) { const a = i/32*TAU, b = j/14*TAU, r = 1 + .28*Math.cos(b); tv.push(r*Math.cos(a), .28*Math.sin(b), r*Math.sin(a), Math.cos(b)*Math.cos(a), Math.sin(b), Math.cos(b)*Math.sin(a), i/32, j/14); if (i < 32 && j < 14) { const k = i*15+j; ti.push(k, k+15, k+1, k+1, k+15, k+16); } } mesh.torus = build(tv, ti);
+    const q = Math.sqrt(8/9), T = [[0, 1, 0], [q, -1/3, 0], [-q/2, -1/3, Math.sqrt(2/3)], [-q/2, -1/3, -Math.sqrt(2/3)]]; mesh.tetra = polys([[T[0], T[2], T[1]], [T[0], T[3], T[2]], [T[0], T[1], T[3]], [T[1], T[2], T[3]]]);
+    const O = [[1,0,0],[0,1,0],[0,0,1],[-1,0,0],[0,-1,0],[0,0,-1]]; mesh.octa = polys([[0,1,2],[2,1,3],[3,1,5],[5,1,0],[2,4,0],[3,4,2],[5,4,3],[0,4,5]].map(f => f.map(i => O[i])));
+    mesh.card = build([-.5,-.5,0,0,0,1,0,1, .5,-.5,0,0,0,1,1,1, .5,.5,0,0,0,1,1,0, -.5,.5,0,0,0,1,0,0], [0,1,2,0,2,3]);
+    mesh.floor = build([-.5,0,-.5,0,1,0,0,0, .5,0,-.5,0,1,0,1,0, .5,0,.5,0,1,0,1,1, -.5,0,.5,0,1,0,0,1], [0,2,1,0,3,2]);
+    mesh.ring = (() => { const v = [], x = []; for (let i = 0; i <= 40; i++) for (let j = 0; j <= 8; j++) { const a = i/40*TAU, b = j/8*TAU, r = 1 + .06*Math.cos(b); v.push(r*Math.cos(a), r*Math.sin(a), .06*Math.sin(b), Math.cos(b)*Math.cos(a), Math.cos(b)*Math.sin(a), Math.sin(b), 0, 0); if (i < 40 && j < 8) { const k = i*9+j; x.push(k, k+9, k+1, k+1, k+9, k+10); } } return build(v, x); })();
+  }
+  function init() {
+    gl = canvas.getContext("webgl2", {antialias: true, alpha: false, powerPreference: "high-performance"}); if (!gl) return false;
+    P = {main: program(VS, FS), shade: program(SVS, SFS), sky: program(KVS, KFS), glow: program(GVS, GFS)}; meshes(); quadVao = gl.createVertexArray();
+    shadowTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SH, SH);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    shadowFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    white = texture((() => { const c = document.createElement("canvas"); c.width = c.height = 2; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 2, 2); return c; })());
+    return true;
+  }
+  function texture(cv, live) {
+    const t = {id: gl.createTexture(), live}; gl.bindTexture(gl.TEXTURE_2D, t.id); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, live ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR); if (!live) { gl.generateMipmap(gl.TEXTURE_2D); const x = gl.getExtension("EXT_texture_filter_anisotropic"); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, 8); } return t;
+  }
+  const update = (t, cv) => { gl.bindTexture(gl.TEXTURE_2D, t.id); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); };
+  const place = o => { let m = M4.move(...o.p); const r = o.r; if (r) { if (r[1]) m = M4.mul(m, M4.turn(1, r[1])); if (r[0]) m = M4.mul(m, M4.turn(0, r[0])); if (r[2]) m = M4.mul(m, M4.turn(2, r[2])); } return o.s ? M4.mul(m, M4.size(...o.s)) : m; };
+  const colors = {}; const col = h => Array.isArray(h) ? h : colors[h] || (colors[h] = rgb(h).map(v => (v/255)**1.25));
+
+  // list: {m, p, r, s, c, e, a, tex, grid, M, ns(без тени), far(видно всегда)}; glows: {p, r, c, a}
+  function render(list, glows, cam, env) {
+    const [W, H] = fit(canvas, 1.4), view = M4.look(cam.eye, cam.at, cam.up || [0, 1, 0]), fov = cam.fov || 1, VP = M4.mul(M4.persp(fov, W/H, .1, 900), view), sun = V3.norm(env.sun);
+    const size = env.shadow || 34, c0 = cam.focus || cam.at, LV = M4.look(V3.add(c0, V3.mul(sun, 90)), c0, Math.abs(sun[1]) > .98 ? [1, 0, 0] : [0, 1, 0]), L = M4.mul(M4.ortho(size, 1, 220), LV);
+    const seen = list.filter(o => o.a !== 0 && (o.far || V3.len(V3.sub(o.M ? [o.M[12], o.M[13], o.M[14]] : o.p, cam.eye)) < env.fog[1] + 20)); for (const o of seen) o.W = o.M || place(o);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(P.shade.p); gl.uniformMatrix4fv(P.shade.u.VP, false, L);
+    for (const o of seen) { if (o.ns || (o.a ?? 1) < .9 || Math.hypot(o.W[12]-c0[0], o.W[14]-c0[2]) > size*1.5 + 20) continue; gl.uniformMatrix4fv(P.shade.u.M, false, o.W); gl.uniform1f(P.shade.u.T, o.tex ? 1 : 0); if (o.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex.id); } gl.bindVertexArray(mesh[o.m].vao); gl.drawElements(gl.TRIANGLES, mesh[o.m].n, gl.UNSIGNED_SHORT, 0); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const F = V3.norm(V3.sub(cam.at, cam.eye)), R = V3.norm(V3.cross(F, cam.up || [0, 1, 0])), U = V3.cross(R, F), k = Math.tan(fov/2);
+    gl.disable(gl.DEPTH_TEST); gl.useProgram(P.sky.p); const u0 = P.sky.u; gl.uniform3fv(u0.R, V3.mul(R, k*W/H)); gl.uniform3fv(u0.U, V3.mul(U, k)); gl.uniform3fv(u0.F, F); for (const n of ["top", "mid", "low"]) gl.uniform3fv(u0[n], col(env[n])); gl.uniform3fv(u0.sun, sun); gl.uniform3fv(u0.sunC, col(env.sunC)); gl.uniform1f(u0.stars, env.stars || 0); gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(P.main.p); const u = P.main.u; gl.uniformMatrix4fv(u.VP, false, VP); gl.uniformMatrix4fv(u.L, false, L); gl.uniform3fv(u.eye, cam.eye); gl.uniform3fv(u.sun, sun); gl.uniform3fv(u.sunC, V3.mul(col(env.sunC), env.power ?? 1)); gl.uniform3fv(u.skyC, col(env.amb)); gl.uniform3fv(u.gndC, col(env.gnd)); gl.uniform3fv(u.fogC, col(env.mid)); gl.uniform2fv(u.fog, env.fog); gl.uniform1i(u.tex, 0); gl.uniform1i(u.sh, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.activeTexture(gl.TEXTURE0);
+    const put = o => { const c = col(o.c || "#ffffff"); gl.uniformMatrix4fv(u.M, false, o.W); gl.uniform4f(u.C, c[0], c[1], c[2], o.a ?? 1); gl.uniform1f(u.E, o.e || 0); gl.uniform1f(u.T, o.tex ? 1 : 0); gl.uniform1f(u.G, o.grid || 0); gl.bindTexture(gl.TEXTURE_2D, (o.tex || white).id); gl.bindVertexArray(mesh[o.m].vao); gl.drawElements(gl.TRIANGLES, mesh[o.m].n, gl.UNSIGNED_SHORT, 0); };
+    const soft = []; for (const o of seen) if ((o.a ?? 1) < 1 || o.blend) soft.push(o); else put(o);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); soft.sort((a, b) => V3.len(V3.sub([b.W[12], b.W[13], b.W[14]], cam.eye)) - V3.len(V3.sub([a.W[12], a.W[13], a.W[14]], cam.eye))); gl.depthMask(false); for (const o of soft) put(o);
+    gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.glow.p); const g = P.glow.u; gl.uniformMatrix4fv(g.VP, false, VP); gl.uniform3fv(g.R, R); gl.uniform3fv(g.U, U); gl.bindVertexArray(quadVao); for (const o of glows) { gl.uniform3fv(g.c, o.p); gl.uniform1f(g.r, o.r); gl.uniform4f(g.C, ...col(o.c), o.a ?? 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.bindVertexArray(null);
+  }
+  return {init, texture, update, render, get ok() { return !!gl; }};
+})();
+
+</script>
+<script>
+"use strict";
+// Глава вторая: объём. Острова над Плоскостью, которая лежит внизу, как светящийся лист.
+
+const Deep = (() => {
+const PLANE = -30, solids = [], deco = [], folk = [], gems = [], acts = [], trees = [];
+const px = (x, y) => [x/20 - 120, y/20 - 80];          // карта первой главы → место на листе
+const JAIL = px(3900, 1250), ARENA = {x: -70, y: 10, z: 116, r: 15}, TOWER = {x: 60, y: 44, z: -122};
+const PAL = ["#ff9a7a", "#ffd07a", "#8fe0b0", "#8fb8ff", "#d7a6ff", "#ff9ecb"];
+const me = {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, turn: 0, ground: true, safe: [0, 0, 0], air: 0};
+const guide = {x: 3, y: 3, z: 3, yaw: 0, at: null, s: 1, scared: 0, hide: false};
+const cam = {eye: [0, 5, 10], at: [0, 1, 0], yaw: 0, pitch: .38, free: 0, cut: null, shake: 0, fov: 1};
+let plane = null, heroTex, heroCv, wallTex, wallCv, flatTex = {}, numTex = [], carry = null, mark = null, extra = [], glows = [], puffs = [], stageStep = null, stageDraw = null, control = true, voidWorld = false, env = null, deathY = -22, builtOnce = false;
+
+const ENV = {
+  day: {sun: [.45, .8, .35], sunC: "#ffeccb", power: 1.05, amb: "#8d97d8", gnd: "#4a3a78", top: "#2c57c4", mid: "#f3bfae", low: "#4a4fae", fog: [70, 260], shadow: 34},
+  dusk: {sun: [-.5, .42, -.35], sunC: "#ffb37a", power: 1.15, amb: "#7a78c8", gnd: "#3a2a68", top: "#1c2a80", mid: "#ee8f9a", low: "#3a2f88", fog: [80, 280], shadow: 34, stars: .5},
+  night: {sun: [.3, .8, -.4], sunC: "#a9b8ff", power: .85, amb: "#565ab0", gnd: "#2b1f5c", top: "#080a30", mid: "#3a2a78", low: "#120d3a", fog: [70, 240], shadow: 30, stars: 1},
+  under: {sun: [.35, .85, .3], sunC: "#cfe0ff", power: .9, amb: "#7a8cf0", gnd: "#3a4ac8", top: "#1a2a88", mid: "#5a6ad0", low: "#2a3098", fog: [60, 210], shadow: 30, stars: .4},
+  void: {sun: [.2, 1, .3], sunC: "#8888aa", power: .5, amb: "#444466", gnd: "#222233", top: "#000004", mid: "#05050f", low: "#000004", fog: [60, 200], shadow: 20}
+};
+
+// ---------- строительство ----------
+const box = (x, top, z, w, h, d, c, o = {}) => { const s = {x, z, w: w/2, d: d/2, y1: top, y0: top - h, ...o}; solids.push(s); const v = {m: "box", p: [x, top - h/2, z], s: [w, h, d], c, ...o}; s.v = v; deco.push(v); return s; };
+const disc = (x, top, z, r, h, c, o = {}) => { const s = {x, z, r, y1: top, y0: top - h, ...o}; solids.push(s); const v = {m: "tube", p: [x, top - h/2, z], s: [r, h, r], c, ...o}; s.v = v; deco.push(v); return s; };
+function island(x, y, z, r, c = "#9fdc9a") {
+  disc(x, y, z, r, 1.1, c, {grid: 3}); deco.push({m: "tube", p: [x, y - 1.7, z], s: [r*.985, 1.3, r*.985], c: "#c98f78"}, {m: "cone", p: [x, y - 2.3 - r*.34, z], r: [Math.PI, 0, 0], s: [r*.94, r*.68, r*.94], c: "#8a5f86"});
+}
+function tree(x, y, z, k, c) {
+  deco.push({m: "tube", p: [x, y + k*.8, z], s: [k*.18, k*1.6, k*.18], c: "#a8684f"}); const t = {x, y, z, k, c, cone: (x*7 + z*3 | 0) % 2 === 0}; trees.push(t); solids.push({x, z, r: k*.25, y0: y, y1: y + k*1.6});
+}
+function home(x, y, z, w, h, c, roof) {
+  box(x, y + h, z, w, h, w, c); deco.push({m: "cone", p: [x, y + h + w*.3, z], s: [w*.78, w*.6, w*.78], c: roof}, {m: "box", p: [x, y + .9, z + w/2], s: [w*.26, 1.8, .12], c: "#5a3a5f"});
+  for (const s of [-1, 1]) deco.push({m: "box", p: [x + s*w*.29, y + h*.68, z + w/2], s: [w*.18, w*.18, .1], c: "#fff1b8", e: 1});
+}
+const person = (type, x, y, z, o = {}) => { const f = {type, x, y, z, hx: x, hz: z, yaw: o.yaw ?? x, c: PAL[folk.length % 6], k: 1, seed: folk.length*1.7, hop: 0, roam: 4, ...o}; folk.push(f); return f; };
+const fact = (f, id) => { f.fact = id; f.roam = 0; acts.push({who: f, r: 4, label: "поговорить", fn() { say(id); if (!G.facts.has(id)) { G.facts.add(id); sfx("good"); toast("Заметка об объёме", "Тела охотно рассказывают о себе.", 160); count(); } }}); };
+const gem = (x, y, z) => gems.push([x, y, z]);
+let bridge = [], cubesLoose = [], cubeCell = [], tiles = [];
+
+function build() {
+  if (builtOnce) return; builtOnce = true; const rnd = seeded(31);
+  island(0, 0, 0, 24);
+  disc(0, .35, 0, 5, .5, "#f4e3d0", {grid: 1}); disc(0, 1.5, 0, 1.6, 1.2, "#e8c9b8"); deco.push({m: "ball", p: [0, 3, 0], s: [1.1, 1.1, 1.1], c: "#9fd8ff"});
+  home(-12, 0, -8, 5, 5, "#ffe0c4", "#ff8f7a"); home(-15, 0, 4, 4.4, 7, "#e7d4ff", "#8f7adf"); home(12, 0, -10, 5.4, 6, "#d4f0ff", "#5aa0e8"); home(15, 0, 5, 4.4, 4.6, "#ffe9a8", "#f0a050"); home(-5, 0, 16, 4.6, 5, "#d9f7dc", "#58b98a");
+  for (let i = 0; i < 12; i++) { const a = i*TAU/12 + .3, r = 19 + rnd()*3; if (Math.abs(Math.sin(a) + 1) > .18) tree(r*Math.cos(a), 0, r*Math.sin(a), 1.6 + rnd()*1.2, PAL[i % 6]); }
+  for (const [x, y, z] of [[0, .2, -27.5], [2, 1, -32.6], [-1, 1.6, -37.6], [1, 2, -42.4]]) disc(x, y, z, 2.1, .8, "#ffe0a8");
+  island(0, 2, -66, 21, "#a8d8e8");
+  box(0, 14.5, -81.5, 19, 12.5, 1.2, "#fff3e2"); box(-10, 15.5, -81.5, 1.4, 13.5, 2, "#d99a78"); box(10, 15.5, -81.5, 1.4, 13.5, 2, "#d99a78");
+  disc(0, 4, -67, 1.7, 2, "#e8c9b8"); disc(0, 2.25, -62.4, 1.3, .3, "#ffd27a");
+  deco.push({m: "cone", p: [0, 8, -49.5], r: [-Math.PI/2, 0, 0], s: [1.1, 2, 1.1], c: "#5a5a88"}, {m: "tube", p: [0, 4.6, -49.6], s: [.18, 5.4, .18], c: "#5a5a88"}); solids.push({x: 0, z: -49.6, r: .3, y0: 2, y1: 7});
+  for (let i = 0; i < 9; i++) { const a = -.5 + i*.52; if (Math.abs(a - 1.57) > .3 && a > .25) tree(17.5*Math.cos(a), 2, -66 + 17.5*Math.sin(a), 1.5 + rnd(), PAL[(i+2) % 6]); }
+  for (const [x, y, z] of [[23.5, 2.4, -71], [28.5, 2.8, -73], [33.5, 3.4, -74.5], [38, 3.8, -76]]) bridge.push(disc(x, y, z, 2.2, .8, "#c9a1ff"));
+  island(62, 4, -78, 22, "#f0d79a");
+  // недостроенный большой куб и лестницы к пропавшим кубикам
+  box(62, 4.3, -86, 7, .5, 7, "#d9a878");
+  for (let i = 0; i < 27; i++) cubeCell.push([62 + (i % 3 - 1)*1.75, 5.2 + Math.floor(i/9)*1.75, -86 + (Math.floor(i/3) % 3 - 1)*1.75]);
+  solids.push({x: 62, z: -86, w: 2.6, d: 2.6, y0: 4, y1: 9.6});
+  box(50, 5.8, -72, 4, 1.8, 4, "#ffb08a"); box(46, 7.6, -76, 4, 3.6, 4, "#ff9a7a"); cubesLoose.push([46, 8.5, -76]);
+  disc(78, 5, -62.5, 2.2, .8, "#8fe0b0"); disc(83, 6.4, -59, 2, .8, "#8fe0b0"); disc(88, 7.6, -56, 2.4, .8, "#8fe0b0"); cubesLoose.push([88, 8.5, -56]);
+  box(73, 6, -90, 4, 2, 4, "#a9b8ff"); box(77, 8, -86, 4, 4, 4, "#8fa4ff"); cubesLoose.push([77, 8.9, -86]);
+  home(47, 4, -88, 4.4, 5, "#ffe0c4", "#ff8f7a"); for (const [x, z] of [[72, -97], [56, -97], [45, -66], [80, -74]]) tree(x, 4, z, 1.8, PAL[(x | 0) % 6]);
+  // башня
+  for (let i = 0; i < 7; i++) deco.push({m: i % 2 ? "tube" : "box", p: [60, -16 + i*9, -126], r: [0, i*.5, 0], s: i % 2 ? [3.2, 9, 3.2] : [6, 9, 6], c: PAL[i % 6]}); disc(60, 44, -124, 6.5, 1.4, "#fff0d8", {grid: 1.5}); for (const a of [.6, 2.5, 3.8, 5.6]) deco.push({m: "tube", p: [60 + 6*Math.cos(a), 45.5, -124 + 6*Math.sin(a)], s: [.2, 3, .2], c: "#d99a78"}, {m: "ball", p: [60 + 6*Math.cos(a), 47.3, -124 + 6*Math.sin(a)], s: [.5, .5, .5], c: "#fff1b8", e: 1});
+  // край объёма: ряды чисел и арена
+  disc(-70, 10, 60, 7, 1.4, "#cfc4ff", {grid: 2}); deco.push({m: "cone", p: [-70, 4.5, 60], r: [Math.PI, 0, 0], s: [6.5, 10, 6.5], c: "#6a5a9f"});
+  disc(ARENA.x, ARENA.y, ARENA.z, ARENA.r, 1.4, "#b9b4f4", {grid: 2.5}); deco.push({m: "cone", p: [ARENA.x, 0, ARENA.z], r: [Math.PI, 0, 0], s: [14, 18, 14], c: "#5a4a94"});
+  [[3, 2, 5], [4, 6, 3], [6, 8, 10], [12, 20, 16]].forEach((row, j) => row.forEach((n, i) => tiles.push({n, row: j, ok: n === 2**(j+1), s: box(-70 + (i-1)*6, 10, 71 + j*7, 4.4, .7, 4.4, "#8f86e8", {})})));
+  for (let i = 0; i < 26; i++) { const a = rnd()*TAU, r = 55 + rnd()*130, y = r < 110 ? 26 + rnd()*22 : -8 + rnd()*50; if (Math.hypot(r*Math.cos(a) + 70, r*Math.sin(a) - 90) < 60) continue; for (let j = 0; j < 3; j++) deco.push({m: "ball", p: [r*Math.cos(a) + j*4 - 4, y + j % 2, r*Math.sin(a) + rnd()*3], s: [5 + rnd()*3, 2.2 + rnd(), 4 + rnd()*2], c: "#fff4ee", e: .55, ns: 1}); }
+  for (const [x, y, z] of [[-12, 5.9, -5], [-15, 8, 4], [1, 3, -37.6], [10, 1.2, 14], [-13, 3.2, -60], [13, 3.2, -58], [28.5, 5, -73], [50, 7, -72], [83, 8, -59], [69, 5.2, -70], [47, 5.2, -80], [-70, 12, 85]]) gem(x, y, z);
+  // жители
+  person("cube", 5, 0, 6, {c: "#7fd6a0", roam: 0, yaw: 2.4}); fact(folk[0], "u1"); person("cone", -9, 0, 3, {yaw: .6}); fact(folk[1], "u2"); person("tetra", 9, 0, -2, {yaw: 3}); fact(folk[2], "u3"); person("torus", -11, 2, -72, {yaw: 1}); fact(folk[3], "u4"); person("tube", 52, 4, -82, {yaw: 1}); fact(folk[4], "u5");
+  ["cube", "ball", "cone", "tube", "octa", "cube"].forEach((t, i) => { const a = i*1.05 + .5; person(t, 12*Math.cos(a), 0, 12*Math.sin(a), {k: .7 + i % 3*.2}); }); person("cone", 7, 2, -60, {c: "#ffa07a", roam: 0, yaw: 2.6, name: "cone", k: 1.15}); person("cube", 55, 4, -75, {c: "#7fd6a0", roam: 0, yaw: .5, name: "cube", k: 1.2}); ["ball", "octa", "cube"].forEach((t, i) => person(t, [75, 54, 77][i], 4, [-79, -94, -71][i], {k: .8, roam: 2.5}));
+}
+function textures() {
+  if (plane) return; plane = GL3.texture(Flat.texture(3072)); heroCv = document.createElement("canvas"); heroCv.width = 384; heroCv.height = 256; heroTex = GL3.texture(heroCv, true); wallCv = document.createElement("canvas"); wallCv.width = wallCv.height = 512; wallTex = GL3.texture(wallCv, true);
+  const flat = (n, f) => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.translate(128, 128); f(g); flatTex[n] = GL3.texture(c); }, act = (kind, r, seed, hue, iris, o = {}) => g => { g.scale(128/(r*2.05), 128/(r*2.05)); drawActor(g, {x: 0, y: 0, a: 0, s: bodySprite(kind, r, seed, hue), tint: 1, iris, seed, ...o}, 1500); };
+  flat("ko", act("crooked", 30, 9, "#b07cff", "#9d5cff")); flat("cap", act("soldier", 30, 11, "#ff5a4a", "#d02828")); flat("ci", act("circle", 30, 13, "#ffd84a", "#c79a10", {crown: true})); flat("sh", act(6, 30, 5, "#5fe3a5", "#2f9e6f")); flat("br", act(4, 30, 15, "#ffcf9a", "#8f6a3a")); [3, 5, 6].forEach((k, i) => flat("f" + i, act(k, 30, k + 3, HUE[i], "#3760e0"))); flat("li", g => { g.scale(2.2, 2.2); drawLine(g, {x: 0, y: 0, a: 0, line: 74, hue: "#ff86c0", tint: 1, seed: 2}, 900); });
+  for (const t of tiles) { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#4a3fa8"; g.fillRect(0, 0, 256, 256); g.strokeStyle = "#cfc4ff"; g.lineWidth = 10; g.strokeRect(8, 8, 240, 240); g.fillStyle = "#fff"; g.font = "600 130px 'Segoe UI'"; g.textAlign = "center"; g.fillText(t.n, 128, 160); for (let i = 0; i < t.n; i++) { g.beginPath(); g.arc(128 + (i % 10 - (Math.min(10, t.n - Math.floor(i/10)*10) - 1)/2)*20, 205 + Math.floor(i/10)*20, 6, 0, TAU); g.fill(); } t.tex = GL3.texture(c); }
+}
+const flatFolk = [], fr = seeded(12); for (let i = 0; i < 400 && flatFolk.length < 46; i++) { const X = 150 + fr()*(Flat.CW-300), Y = 150 + fr()*(Flat.CH-300), [x, z] = px(X, Y); if (Math.hypot(X-3900, Y-1250) > 420 && !Flat.floors.some(f => Flat.inPoly(X, Y, f.pts))) flatFolk.push({x, z, a: fr()*TAU, s: i, t: ["f0", "f1", "f2", "li", "ci"][i % 11 === 0 ? 4 : i % 4]}); }
+const HUE = ["#5b8cff", "#ffb24a", "#58d6a0"];
+
+// ---------- физика ----------
+const reach = (s, x, z, r) => s.r !== undefined ? Math.hypot(x-s.x, z-s.z) < s.r + r : Math.hypot(x - clamp(x, s.x-s.w, s.x+s.w), z - clamp(z, s.z-s.d, s.z+s.d)) < r;
+function floorAt(x, z, y, r = .3) { let best = voidWorld ? 0 : PLANE, hit = null; for (const s of solids) if (!s.off && s.y1 <= y + .5 && s.y1 > best && reach(s, x, z, r)) { best = s.y1; hit = s; } return [best, hit]; }
+function squeeze(b) {
+  for (const s of solids) {
+    if (s.off || s.y1 <= b.y + .5 || s.y0 >= b.y + 1.5 || !reach(s, b.x, b.z, .5)) continue;
+    if (s.r !== undefined) { const d = Math.hypot(b.x-s.x, b.z-s.z) || .01, m = s.r + .5; b.x = s.x + (b.x-s.x)/d*m; b.z = s.z + (b.z-s.z)/d*m; continue; }
+    const cx = clamp(b.x, s.x-s.w, s.x+s.w), cz = clamp(b.z, s.z-s.d, s.z+s.d), dx = b.x-cx, dz = b.z-cz, d = Math.hypot(dx, dz);
+    if (d > 0) { b.x = cx + dx/d*.5; b.z = cz + dz/d*.5; } else { const o = [s.x+s.w+.5-b.x, b.x-(s.x-s.w-.5), s.z+s.d+.5-b.z, b.z-(s.z-s.d-.5)], i = o.indexOf(Math.min(...o)); if (i === 0) b.x += o[0]; if (i === 1) b.x -= o[1]; if (i === 2) b.z += o[2]; if (i === 3) b.z -= o[3]; }
+  }
+}
+function moveMe() {
+  let [ax, ay] = control ? axes() : [0, 0]; const L = Math.hypot(ax, ay) || 1, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+  const dx = (ax*c + ay*s)/L, dz = (-ax*s + ay*c)/L, v = carry ? .12 : .145, k = me.ground ? .22 : .1;
+  me.vx = lerp(me.vx, dx*v, k); me.vz = lerp(me.vz, dz*v, k); me.x += me.vx; me.z += me.vz; squeeze(me);
+  const soar = me.vy < 0 && control && keys.has("Space"); me.vy = Math.max(soar ? -.055 : -.55, me.vy - .0125); me.soar = soar && !me.ground;
+  const [f, on] = floorAt(me.x, me.z, me.y); me.y += me.vy; const was = me.ground;
+  if (me.y <= f) { if (!was && me.vy < -.12) { sfx("land"); dust(me.x, f, me.z); } me.y = f; me.vy = 0; me.ground = true; me.on = on; me.air = 0; if (G.t % 10 === 0 && on && !on.trap && [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].every(([a, b]) => Math.abs(floorAt(me.x+a, me.z+b, me.y)[0] - me.y) < .1)) me.safe = [me.x, me.y, me.z]; } else { me.ground = false; me.on = null; me.air++; }
+  me.moving = Math.hypot(me.vx, me.vz) > .03; if (me.moving) me.yaw = Math.atan2(-me.vz, me.vx);
+  if (me.moving && me.ground && G.t % 18 === 0) sfx("step");
+  if (me.y < deathY && !voidWorld) { me.x = me.safe[0]; me.y = me.safe[1] + .3; me.z = me.safe[2]; me.vx = me.vy = me.vz = 0; sfx("bad"); toast("Вниз — это тоже направление", "Попробуйте ещё раз. Держите пробел, чтобы парить.", 140); if (me.fell) me.fell(); }
+}
+const dust = (x, y, z, c = "#fff4e0", n = 8, v = .09) => { for (let i = 0; i < n; i++) { const a = Math.random()*TAU; puffs.push({p: [x, y + .2, z], v: [Math.cos(a)*v*Math.random()*1.6, v*(.3 + Math.random()), Math.sin(a)*v*Math.random()*1.6], n: 40, c}); } };
+const boom = (p, c, n = 24, v = .16) => { for (let i = 0; i < n; i++) { const d = V3.norm([Math.random()-.5, Math.random()-.3, Math.random()-.5]); puffs.push({p: p.slice(), v: V3.mul(d, v*(.4 + Math.random())), n: 50, c}); } };
+
+function nearestAct() {
+  if (carry) return carry.put ? {label: carry.put(), fn: carry.drop} : null;
+  let best = null, bd = 1e9; for (const a of acts) { if (a.when && !a.when()) continue; const w = a.who || a, d = Math.hypot(w.x-me.x, (w.y ?? me.y) - me.y, w.z-me.z); if (d < (a.r || 3) && d < bd) { bd = d; best = a; } } return best;
+}
+function key(code) {
+  if (!control) { if (stageKey) stageKey(code); return; }
+  if (code === "Space" && (me.ground || me.air < 8) && !voidWorld) { me.vy = .275; me.ground = false; me.air = 9; sfx("jump"); dust(me.x, me.y, me.z, "#fff", 5, .05); }
+  if (code === "KeyE") { const a = nearestAct(); if (a) a.fn(); }
+}
+let stageKey = null;
+const count = () => { const g = [...G.shards].filter(v => typeof v === "string").length, f = [...G.facts].filter(v => v[0] === "u").length; $("count").innerHTML = voidWorld ? "" : `◆ ${g} из ${gems.length}<br>✎ ${f} из 5`; };
+
+// ---------- такт ----------
+function step() {
+  if (!G.cut && !me.ride) moveMe(); else if (me.go) { const g = me.go, dx = g.x-me.x, dz = g.z-me.z, d = Math.hypot(dx, dz), v = G.skip ? 1e6 : g.v; me.moving = true; if (d <= v) { me.x = g.x; me.z = g.z; me.go = null; me.moving = false; g.res(); } else { me.x += dx/d*v; me.z += dz/d*v; me.yaw = Math.atan2(-dz, dx); } if (!me.ride) me.y = floorAt(me.x, me.z, me.y + .6)[0]; } else me.moving = false;
+  // Квадрат тонкий: разворачиваем так, чтобы камера не видела его совсем с ребра
+  const to = Math.atan2(cam.eye[0]-me.x, cam.eye[2]-me.z), n = Math.sin(me.yaw)*Math.sin(to) + Math.cos(me.yaw)*Math.cos(to); let want = me.yaw; if (Math.abs(n) < .5 && !me.ride) { const a = Math.asin(clamp(n, -1, 1)), b = (n < 0 ? -1 : 1)*Math.PI/6, q = Math.cos(me.yaw)*Math.sin(to) - Math.sin(me.yaw)*Math.cos(to); want += (b - a)*(q < 0 ? -1 : 1); }
+  if (me.thin) want = to + Math.PI/2; me.turn = turnTo(me.turn, want, .2);
+  for (const f of folk) {
+    if (f.name && talk && talk.who === f.name) f.hop = Math.max(f.hop, .01);
+    const near = Math.hypot(f.x-me.x, f.z-me.z) < 6 && Math.abs(f.y-me.y) < 4;
+    if (near) f.yaw = turnTo(f.yaw, Math.atan2(me.x-f.x, me.z-f.z), .08); else if (f.roam && (G.t + f.seed*50 | 0) % 260 < 120) { if (!f.aim || Math.random() < .004) f.aim = [f.hx + (Math.random()-.5)*f.roam*2, f.hz + (Math.random()-.5)*f.roam*2]; const dx = f.aim[0]-f.x, dz = f.aim[1]-f.z, d = Math.hypot(dx, dz); if (d > .3) { f.yaw = turnTo(f.yaw, Math.atan2(dx, dz), .08); f.x += dx/d*.03; f.z += dz/d*.03; if (!f.hop) f.hop = .01; } }
+    if (f.hop) { f.hop += .045; if (f.hop >= 1) f.hop = 0; }
+  }
+  const g = guide.at || [me.x + 3.6*Math.cos(cam.yaw) - 2*Math.sin(cam.yaw), me.y + 2.7, me.z - 3.6*Math.sin(cam.yaw) - 2*Math.cos(cam.yaw)]; guide.x = lerp(guide.x, g[0], .05); guide.y = lerp(guide.y, g[1], .05); guide.z = lerp(guide.z, g[2], .05); guide.yaw = turnTo(guide.yaw, Math.atan2(me.x-guide.x, me.z-guide.z), .08);
+  if (!voidWorld) gems.forEach(([x, y, z], i) => { if (!G.shards.has("d" + i) && Math.hypot(x-me.x, y-me.y-.8, z-me.z) < 1.9) { G.shards.add("d" + i); sfx("shard"); boom([x, y, z], PAL[i % 6], 20, .12); count(); } });
+  for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.p = V3.add(q.p, q.v); q.v = V3.mul(q.v, .95); if (--q.n <= 0) puffs.splice(i, 1); }
+  if (stageStep) stageStep();
+  if (carry && carry.hold) carry.hold();
+  if (!G.cut) { const a = control ? nearestAct() : null; if (control) hint(a ? `<b>E</b> — ${a.label}` : ""); }
+  stepCam();
+}
+function stepCam() {
+  cam.shake *= .9; if (cam.cut) { cam.eye = cam.cut.eye; cam.at = cam.cut.at; return; }
+  if (cam.free > 0) cam.free--; else if (me.moving && !G.cut) { const back = Math.atan2(-me.vx, -me.vz), d = Math.atan2(Math.sin(back - cam.yaw), Math.cos(back - cam.yaw)); if (Math.abs(d) < 2.3) cam.yaw += d*.016; }
+  const D = 9.5*(cam.wide || 1)/G.zoom, at = [me.x, me.y + 1.6, me.z], far = [at[0] + Math.sin(cam.yaw)*Math.cos(cam.pitch)*D, at[1] + Math.sin(cam.pitch)*D, at[2] + Math.cos(cam.yaw)*Math.cos(cam.pitch)*D];
+  let k = 1; for (let i = 3; i <= 24; i++) { const q = V3.mix(at, far, i/24); if (solids.some(s => !s.off && !s.trap && q[1] > s.y0 - .3 && q[1] < s.y1 + .3 && reach(s, q[0], q[2], .45))) { k = Math.max(.22, (i-1)/24); break; } }   // не заезжаем камерой в дома
+  cam.room = lerp(cam.room ?? 1, k, k < (cam.room ?? 1) ? .3 : .05); const e = V3.mix(at, far, cam.room);
+  cam.eye = V3.mix(cam.eye, e, .16); cam.at = V3.mix(cam.at, at, .24);
+}
+let drag = null;
+$("deep").addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; $("deep").setPointerCapture(e.pointerId); });
+$("deep").addEventListener("pointermove", e => { if (!drag || G.menu) return; cam.yaw -= (e.clientX-drag[0])*.006; cam.pitch = clamp(cam.pitch + (e.clientY-drag[1])*.004, .08, 1.25); cam.free = 150; drag = [e.clientX, e.clientY]; });
+$("deep").addEventListener("pointerup", () => { drag = null; });
+const shot = (eye, at, n = 90, e = smooth) => { const a = cam.cut ? {eye: cam.cut.eye, at: cam.cut.at} : {eye: cam.eye.slice(), at: cam.at.slice()}; return tween(n, k => { cam.cut = {eye: V3.mix(a.eye, eye, k), at: V3.mix(a.at, at, k)}; }, e); };
+const walk = (x, z, v = .1) => new Promise(res => { me.go = {x, z, v, res}; });
+const free = () => { cam.cut = null; };
+
+// ---------- рисунок ----------
+const T0 = {};
+function eyes(out, x, y, z, yaw, sep, r, t, seed, talkOn, wide) {
+  const f = [Math.sin(yaw), 0, Math.cos(yaw)], s = [Math.cos(yaw), 0, -Math.sin(yaw)], blink = (t + seed*900) % 3900 < 120 ? .12 : 1;
+  for (const k of [-1, 1]) { const p = [x + s[0]*k*sep, y, z + s[2]*k*sep]; out.push({m: "ball", p, r: [0, yaw, 0], s: [r, r*blink*(wide ? 1.25 : 1), r*.7], c: "#ffffff", e: .3, ns: 1}); if (blink === 1) out.push({m: "ball", p: [p[0] + f[0]*r*.5, p[1], p[2] + f[2]*r*.5], r: [0, yaw, 0], s: [r*(wide ? .35 : .5), r*(wide ? .35 : .55), r*.4], c: "#1a1440", ns: 1}); }
+  const o = talkOn ? .35 + .65*Math.abs(Math.sin(t/75)) : .16; out.push({m: "ball", p: [x + f[0]*r*.1, y - r*2.1, z + f[2]*r*.1], r: [0, yaw, 0], s: [r*1.05, r*.9*o, r*.5], c: "#5a1f48", ns: 1});
+}
+function drawFolk(out, f, t) {
+  const h = f.hop ? Math.sin(f.hop*Math.PI) : 0, q = f.hop ? 1 + .12*Math.sin(f.hop*TAU) : 1 + .02*Math.sin(t/400 + f.seed), k = f.k, y = f.y + h*.55*k, on = f.name && talk && talk.who === f.name || f.fact && talk && talk.id === f.fact;
+  const S = {cube: [1.5*k/q, 1.5*k*q, 1.5*k/q, .75, .76], ball: [.85*k/q, .85*k*q, .85*k/q, .85, .86], cone: [.95*k/q, 2*k*q, .95*k/q, 1, .42], tube: [.75*k/q, 1.7*k*q, .75*k/q, .85, .76], octa: [k/q, 1.1*k*q, k/q, 1.1, .55], tetra: [1.25*k/q, 1.25*k*q, 1.25*k/q, .42, .5], torus: [.8*k, .8*k, .8*k, 1.1, .3]}[f.type];
+  out.push({m: f.type, p: [f.x, y + S[3]*k, f.z], r: f.type === "torus" ? [Math.PI/2, f.yaw, 0] : [0, f.yaw + (f.type === "tetra" ? -Math.PI/2 : 0), 0], s: S.slice(0, 3), c: f.c});
+  const d = S[4]*k; eyes(out, f.x + Math.sin(f.yaw)*d, y + (f.type === "torus" ? 1.95*k : S[3]*k + .22*k), f.z + Math.cos(f.yaw)*d, f.yaw, .26*k, .19*k, t, f.seed, on);
+  if (f.fact && !G.facts.has(f.fact)) glows.push({p: [f.x, y + 2.9*k + .15*Math.sin(t/300), f.z], r: .8, c: "#ffd27a"});
+}
+const rod = (a, b, r, c, e = 0, al) => { const d = V3.sub(b, a), L = V3.len(d) || .001, y = V3.mul(d, 1/L), x = V3.norm(V3.cross(Math.abs(y[1]) > .95 ? [1, 0, 0] : [0, 1, 0], y)), z = V3.cross(x, y), m = V3.mix(a, b, .5); return {m: "tube", M: new Float32Array([x[0]*r, x[1]*r, x[2]*r, 0, y[0]*L, y[1]*L, y[2]*L, 0, z[0]*r, z[1]*r, z[2]*r, 0, m[0], m[1], m[2], 1]), c, e, ns: e > .5, ...(al ? {a: al} : {})}; };
+function paintHero(t) {
+  const g = heroCv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 384, 256); g.translate(192, 128); g.scale(3.6, 3.6);
+  const tail = []; for (let i = 0; i < 9; i++) tail.push([-20 - i*4, Math.sin(t/140 - i*.75)*(1 + i*.7)*(me.moving ? 1.4 : .7) + (me.soar ? -i : i*.6)]);
+  drawActor(g, {x: 0, y: 0, a: 0, s: Flat.spr(), tail, tint: 1, iris: "#e8891c", seed: 3, speak: talk && talk.who === "sq", moving: me.moving}, t); GL3.update(heroTex, heroCv);
+}
+function card(tex, x, y, z, yaw, k, o = {}) { return {m: "card", p: [x, y, z], r: [o.tilt || 0, yaw, o.roll || 0], s: [k, k, 1], tex, blend: true, e: .55, ...o}; }
+const lying = (tex, x, z, a, k, y = PLANE + .06) => ({m: "floor", p: [x, y, z], r: [0, -a, 0], s: [k, 1, k], tex, blend: true, e: .95, ns: 1});
+function draw(t) {
+  if (!GL3.ok) return;
+  glows = []; const out = voidWorld ? [] : deco.slice();
+  if (!voidWorld) {
+    out.push({m: "floor", p: [0, PLANE, 0], s: [240, 1, 160], tex: plane, e: env === ENV.under ? .8 : .9, far: true, ns: 1}, {m: "box", p: [0, PLANE - .7, 0], s: [242, 1, 162], c: "#8fa4ff", e: .4, far: true, ns: 1});
+    for (const q of flatFolk) { q.x += Math.cos(q.a)*.01; q.z += Math.sin(q.a)*.01; q.a += .006*Math.sin(t/900 + q.s); out.push(lying(flatTex[q.t], q.x, q.z, q.a, 3)); }
+    for (const q of trees) { const w = .04*Math.sin(t/700 + q.x); if (q.cone) for (let i = 0; i < 3; i++) out.push({m: "cone", p: [q.x + w*i, q.y + q.k*(1.5 + i*.62), q.z], s: [q.k*(.95 - i*.22), q.k*.95, q.k*(.95 - i*.22)], c: q.c}); else out.push({m: "ball", p: [q.x + w, q.y + q.k*2.1, q.z], s: [q.k, q.k*.95, q.k], c: q.c}, {m: "ball", p: [q.x + q.k*.6 + w, q.y + q.k*1.75, q.z + .2], s: [q.k*.6, q.k*.55, q.k*.6], c: q.c}); }
+    for (const f of folk) drawFolk(out, f, t);
+    gems.forEach(([x, y, z], i) => { if (G.shards.has("d" + i)) return; out.push({m: "octa", p: [x, y + .15*Math.sin(t/350 + i), z], r: [0, t/700, 0], s: [.34, .55, .34], c: PAL[i % 6], e: .6, ns: 1}); glows.push({p: [x, y, z], r: 1.6, c: PAL[i % 6], a: .7}); });
+  }
+  paintHero(t);
+  if (!me.hide) { const bob = me.moving && me.ground ? Math.abs(Math.sin(t/90))*.1 : 0; out.push({m: "card", p: [me.x, me.y + .86 + bob, me.z], r: [me.pitch || 0, me.turn, (me.roll || 0) + (me.soar ? .12 : 0)], s: [4*(me.k || 1), 2.67*(me.k || 1), 1], tex: heroTex, blend: true, e: .6}); glows.push({p: [me.x, me.y + .9, me.z], r: 2.4*(me.k || 1), c: "#ffb45e", a: .22}); }
+  if (!guide.hide) { const y = guide.y + .18*Math.sin(t/500), k = guide.s, j = guide.scared ? (Math.random()-.5)*.08 : 0; out.push({m: "ball", p: [guide.x + j, y, guide.z], s: [k, k, k], c: "#bfe4ff", e: .12}); eyes(out, guide.x + Math.sin(guide.yaw)*k*.84, y + k*.25, guide.z + Math.cos(guide.yaw)*k*.84, guide.yaw, .34*k, .25*k, t, 4, talk && talk.who === "sp", guide.scared); glows.push({p: [guide.x, y, guide.z], r: 2.6*k, c: "#9fd8ff", a: .3}); }
+  if (mark && !G.cut) { const w = mark.x !== undefined ? mark : T0, y = (w.y ?? me.y) + 3.4 + .3*Math.sin(t/260); out.push({m: "cone", p: [w.x, y, w.z], r: [Math.PI, t/600, 0], s: [.45, 1, .45], c: "#ffd27a", e: .8, ns: 1}); glows.push({p: [w.x, y, w.z], r: 1.8, c: "#ffd27a", a: .6}); }
+  extra = []; if (stageDraw) stageDraw(extra, t); out.push(...extra);
+  for (const q of puffs) glows.push({p: q.p, r: .5*q.n/50 + .12, c: q.c, a: q.n/50});
+  const j = cam.shake, e = j > .01 ? V3.add(cam.eye, [(Math.random()-.5)*j, (Math.random()-.5)*j, (Math.random()-.5)*j]) : cam.eye;
+  GL3.render(out, glows, {eye: e, at: cam.at, up: cam.up, fov: cam.fov, focus: cam.focus || [me.x, me.y, me.z]}, env);
+}
+
+// ---------- начало этапа ----------
+function reset(x, y, z, e = ENV.day) {
+  if (!GL3.ok && !GL3.init()) { toast("Нужен браузер с WebGL 2", "Вторая глава рисуется в трёх измерениях.", 1e6); throw new Error("WebGL2 недоступен"); }
+  build(); textures(); env = e; voidWorld = false; control = true; stageStep = stageDraw = stageKey = null; carry = null; mark = null; puffs = []; me.fell = null; me.ride = false; me.hide = false; me.k = 1; me.pitch = me.roll = 0; me.go = null; me.thin = false; guide.at = null; guide.hide = false; guide.scared = 0; guide.s = 1;
+  Object.assign(me, {x, y, z, vx: 0, vy: 0, vz: 0, ground: true, safe: [x, y, z], yaw: Math.PI/2}); Object.assign(guide, {x: x + 2, y: y + 3, z: z + 1}); cam.cut = null; cam.wide = 1; cam.up = null; cam.focus = null; cam.fov = 1; cam.shake = 0; cam.yaw = 0; cam.pitch = .38; deathY = -22; $("eye").hidden = true; acts.length = acts.filter(a => a.who && a.who.fact).length; snapCam(); count();
+  bridge.forEach(s => { s.off = !G.gardenDone; s.v.a = s.off ? 0 : 1; }); tiles.forEach(q => { q.s.trap = !q.ok; q.s.off = false; q.s.v.p[1] = 10 - .35; q.t = 0; });
+}
+const snapCam = () => { const D = 9.5; cam.at = [me.x, me.y + 1.6, me.z]; cam.eye = [me.x + Math.sin(cam.yaw)*Math.cos(cam.pitch)*D, me.y + 1.6 + Math.sin(cam.pitch)*D, me.z + Math.cos(cam.yaw)*Math.cos(cam.pitch)*D]; };
+const held = (n, ok) => { let i = 0; return until(() => { i = ok() ? i + 1 : 0; return i >= n; }); };
+const cubePlaced = new Set(); let cubeFly = null, cubeOpen = 0;
+// большой куб рисуется всегда: в нём не хватает трёх клеток, пока их не принесут
+const MISSING = [8, 16, 24];
+function bigCube(out, t) {
+  cubeCell.forEach((p, i) => { const k = MISSING.indexOf(i), L = Math.floor(i/9), q = [p[0] + (L-1)*cubeOpen*6.4, p[1] - L*1.75*cubeOpen, p[2] + cubeOpen*3]; if (k >= 0 && !cubePlaced.has(k)) { out.push({m: "box", p: q, s: [1.6, 1.6, 1.6], c: "#ffd27a", e: .6, a: .3 + .15*Math.sin(t/300)}); return; } out.push({m: "box", p: q, s: [1.68, 1.68, 1.68], c: ["#ff9a7a", "#ffd07a", "#8fe0b0"][L], e: cubeOpen*.2}); });
+}
+
+// выпуклая оболочка: тень выпуклого тела — оболочка теней его вершин
+function hull(P) { P = P.slice().sort((a, b) => a[0]-b[0] || a[1]-b[1]); const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]), half = Q => { const h = []; for (const p of Q) { while (h.length > 1 && cr(h[h.length-2], h[h.length-1], p) <= 1e-6) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(P), ...half(P.slice().reverse())]; }
+const width = (H, a) => Math.max(...H.map(p => p[0]*Math.cos(a) + p[1]*Math.sin(a)));      // опорная функция
+const differ = (A, B) => { let m = 0; for (let i = 0; i < 48; i++) m = Math.max(m, Math.abs(width(A, i*TAU/48) - width(B, i*TAU/48))); return m; };
+const SH = {cube: [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => [x*1.2, y*1.2, z*1.2]))), tube: Array.from({length: 40}, (_, i) => [1.15*Math.cos(i*TAU/20), i < 20 ? 1.6 : -1.6, 1.15*Math.sin(i*TAU/20)])};
+const spin = (yaw, tilt) => M4.mul(M4.turn(0, tilt), M4.turn(1, yaw)), shade = (kind, m) => hull(SH[kind].map(p => M4.point(m, p)));
+
+// развёртка: грани складываются вокруг рёбер
+const N = 3.4, NET = [60.4, 4.12, -68];
+function netFaces(slot, k) {
+  const a = k*Math.PI/2, base = M4.move(...NET), right = m => M4.chain(m, M4.move(N/2, 0, 0), M4.turn(2, a), M4.move(N/2, 0, 0)), left = m => M4.chain(m, M4.move(-N/2, 0, 0), M4.turn(2, -a), M4.move(-N/2, 0, 0)), front = m => M4.chain(m, M4.move(0, 0, N/2), M4.turn(0, -a), M4.move(0, 0, N/2)), back = m => M4.chain(m, M4.move(0, 0, -N/2), M4.turn(0, a), M4.move(0, 0, -N/2));
+  const f1 = right(base), f2 = right(f1), F = [base, f1, f2, left(base), front(base)]; if (slot === 0) F.push(back(f1)); if (slot === 1) F.push(front(f1)); if (slot === 2) F.push(right(f2)); return F;
+}
+const SLOT = [[63.8, -71.4], [63.8, -64.6], [70.6, -68]];
+// путь полёта
+const PATH = [[60, 47, -132], [30, 42, -160], [-30, 34, -160], [-85, 24, -115], [-100, 12, -45], [-75, 0, 25], [-25, -8, 60], [30, -14, 62], [75, -19, 42], [84, -24, 12], [75, -28, -8]];
+function along(s) { const n = PATH.length - 1, i = clamp(Math.floor(s), 0, n-1), t = s - i, p = k => PATH[clamp(k, 0, n)], a = p(i-1), b = p(i), c = p(i+1), d = p(i+2); return [0, 1, 2].map(k => .5*(2*b[k] + (c[k]-a[k])*t + (2*a[k]-5*b[k]+4*c[k]-d[k])*t*t + (3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)); }
+const frameAt = s => { const p = along(s), f = V3.norm(V3.sub(along(s + .02), p)), r = V3.norm(V3.cross(f, [0, 1, 0])); return {p, f, r, u: V3.cross(r, f)}; };
+
+const stages = {
+  async wake() {
+    reset(0, 0, 10); Snd.mood("wonder"); G.gardenDone = G.gardenDone || false; const [hx, hz] = px(640, 2300);
+    guide.hide = true; me.k = 1; me.ride = true; me.thin = false; Object.assign(me, {x: hx, y: PLANE + .4, z: hz, pitch: -Math.PI/2 + .01, turn: 0, yaw: 0}); cam.up = [0, 0, -1]; cam.focus = [hx, PLANE, hz]; env = ENV.under;
+    { const [lx, lz] = px(770, 2260), [sx, sz] = px(560, 2370); stageDraw = out => out.push(lying(flatTex.li, lx, lz, 2.6, 3.6), lying(flatTex.sh, sx, sz, -.7, 2.2)); }
+    $("fade").style.background = "#fff"; $("fade").style.opacity = 1; cam.cut = {eye: [hx, PLANE + 14, hz + .01], at: [hx, PLANE, hz]};
+    await scene(async () => {
+      const f = fade(0, 80); say("a1"); await tween(330, k => {       // вид сверху медленно наклоняется, и лист становится полом
+        me.yaw = me.turn = k*.5; me.y = PLANE + .4 + 17*k; me.pitch = (-Math.PI/2 + .01)*(1 - k); const a = lerp(Math.PI/2 - .02, .3, smooth(k)), D = 14 + 10*Math.sin(k*Math.PI); cam.up = V3.norm([0, smooth(k), -(1 - smooth(k)) - .0001]); cam.cut = {eye: [hx, me.y + Math.sin(a)*D, hz + Math.cos(a)*D], at: [hx, me.y - 2*(1-k), hz]}; });
+      cam.up = null; await f; $("fade").style.background = "#000"; guide.hide = false; guide.at = [hx + 4, me.y + 1, hz + 1]; guide.x = hx + 16; guide.y = me.y + 8; guide.z = hz - 10; cam.focus = null;
+      await say("a2"); sfx("whoosh"); env = ENV.day; const from = [me.x, me.y, me.z]; guide.at = [2, 4, 9];
+      tween(260, k => { me.x = lerp(from[0], 0, k); me.y = lerp(from[1], .0, k) + 12*Math.sin(k*Math.PI); me.z = lerp(from[2], 10, k); guide.at = [me.x + 3, me.y + 2, me.z - 1]; cam.cut = {eye: [me.x + 2, me.y + 5, me.z + 17], at: [me.x, me.y + 1, me.z]}; }); await wait(60); await say("a3"); await until(() => Math.hypot(me.x, me.z - 10) < .05 || G.skip && me.x === 0); me.ride = false; me.y = 0; me.ground = true; guide.at = null; dust(0, 0, 10, "#fff", 16);
+      await shot([7, 3.4, 16], [0, 1.4, 9], 60); await say("a4"); folk[0].hop = .01; me.thin = true; guide.at = [-4, 3.2, 12]; await shot([folk[0].x - 4, 2.6, folk[0].z + 6], [folk[0].x - 2, 1.2, folk[0].z + 1], 60); await say("a6"); me.thin = false;
+      await shot([0, 8, 2], [0, 1, -30], 70); await say("a5"); cam.yaw = 0; free();
+    });
+    toast("Пробел — прыжок. Держите его в воздухе, чтобы парить", "Оглядеться: тяните мышью", 420); goal("По камням — на остров с белой стеной", "Сад теней"); mark = {x: 0, y: 2, z: -55};
+    await until(() => me.z < -48 && me.ground && me.y > 1.8); nextStage();
+  },
+
+  async garden() {
+    G.gardenDone = false; reset(0, 2, -53); Snd.mood("space"); const cone = folk.find(f => f.name === "cone"), S = {yaw: .7, tilt: .5, on: false, i: 0, hit: 0, glow: 0}, Q = Math.PI/4, D = Math.atan(Math.SQRT1_2);
+    const LIST = [["cube", 0, 0, "b3"], ["cube", Q, D, "b4"], ["tube", 0, 0, "b5"]]; let target = shade("cube", spin(0, 0)), now = [];
+    stageDraw = (out, t) => {
+      const [kind] = LIST[Math.min(S.i, 2)], m = spin(S.yaw, S.tilt); out.push({m: kind === "cube" ? "box" : "tube", M: M4.chain(M4.move(0, 7.4, -67), m, kind === "cube" ? M4.size(2.4, 2.4, 2.4) : M4.size(1.15, 3.2, 1.15)), c: kind === "cube" ? "#ff9a7a" : "#8fb8ff", e: S.glow*.5}); glows.push({p: [0, 8, -50.6], r: 3, c: "#ffe9b0"}, {p: [0, 7.4, -67], r: 4, c: "#ffd27a", a: .2 + S.glow*.6});
+      const g = wallCv.getContext("2d"), P = q => [256 + q[0]*94, 256 - q[1]*94]; g.fillStyle = "#fff3e2"; g.fillRect(0, 0, 512, 512); const l = g.createRadialGradient(256, 256, 40, 256, 256, 270); l.addColorStop(0, "#fffbe8"); l.addColorStop(1, "#f0d0b0"); g.fillStyle = l; g.beginPath(); g.arc(256, 256, 245, 0, TAU); g.fill();
+      if (S.i < 3) { trace(g, now.map(P)); g.fillStyle = S.hit > 4 ? "#3fae78" : "#43366e"; g.fill(); trace(g, target.map(P)); g.strokeStyle = "#e8881c"; g.lineWidth = 9; g.setLineDash([20, 13]); g.stroke(); g.setLineDash([]); } GL3.update(wallTex, wallCv); out.push({m: "card", p: [0, 8.2, -80.85], s: [12, 12, 1], tex: wallTex, e: .85, ns: 1});
+      if (S.on) for (const k of [-1, 1]) out.push(rod([k*.9, 8, -50.6], [k*1.4, 7.4 + k, -66], .02, "#fff3c0", 1, .25));
+    };
+    if (!G.seenGarden) { G.seenGarden = 1; await scene(async () => { await shot([8, 5, -53], [5, 3.4, -61], 60); await say("b1"); await shot([4.5, 8.5, -52], [0, 7.6, -80], 80); await say("b2"); free(); }); }
+    const grab = () => { S.on = true; control = false; mark = null; guide.at = [-6, 4.4, -66]; sfx("pick"); me.x = 0; me.z = -62.4; me.y = 2.25; me.yaw = Math.PI/2; me.vx = me.vz = 0; hint("<b>A D W S</b> — вращать · <b>E</b> — отойти"); shot([4.6, 9.4, -50.5], [0, 7.6, -80], 50); };
+    const spot = {x: 0, y: 2, z: -62.4}, leave = () => { S.on = false; control = true; guide.at = null; if (S.i < 3) mark = spot; free(); }; stageKey = c => { if (c === "KeyE" || c === "Space") leave(); };
+    acts.push({x: 0, y: 2, z: -62.4, r: 4.2, label: "вращать фигуру", when: () => S.i < 3, fn: grab}); mark = spot; goal("Поверните фигуру так, чтобы тень легла в рисунок: 0 из 3", "Сад теней");
+    stageStep = () => { if (S.glow > 0) S.glow *= .97; if (S.on && !S.lock) { const [x, y] = axes(); S.yaw += x*.02; S.tilt += y*.02; if (x || y) { if (G.t % 12 === 0) sfx("click"); S.idle = 0; } else S.idle = (S.idle || 0) + 1; } if (S.i > 2) return;
+      const kind = LIST[S.i][0], off = (y, q) => differ(shade(kind, spin(y, q)), target); let d = off(S.yaw, S.tilt);
+      if (S.on && S.idle > 8 && d < .55 && d > .05) for (const [y, q] of [[.007, 0], [-.007, 0], [0, .007], [0, -.007]]) { const e = off(S.yaw + y, S.tilt + q); if (e < d) { S.yaw += y; S.tilt += q; d = e; } }   // почти попал — фигура сама доезжает
+      now = shade(kind, spin(S.yaw, S.tilt)); S.hit = d < .17 ? S.hit + 1 : 0; };
+    for (; S.i < 3;) {
+      const [kind, y, q, id] = LIST[S.i]; target = shade(kind, spin(y, q)); if (S.i === 2) target = shade("tube", M4.turn(0, Math.PI/2)); await held(22, () => S.on && S.hit > 0);
+      S.lock = true; S.glow = 1; sfx("win"); boom([0, 7.4, -67], "#ffd27a", 40); say(id); await wait(110); S.i++; S.lock = false; S.hit = 0; if (S.i === 1) { S.yaw = 0; S.tilt = 0; } if (S.i === 2) { S.yaw = .4; S.tilt = .35; } goal(`Поверните фигуру так, чтобы тень легла в рисунок: ${S.i} из 3`, "Сад теней"); if (S.i < 3) target = shade(LIST[S.i][0], spin(LIST[S.i][1], LIST[S.i][2]));
+    }
+    mark = null; goal(""); await until(() => !talk); S.on = false; control = true; guide.at = null;
+    await scene(async () => { await shot([6, 5, -55], [0, 3, -62], 60); await say("b6"); G.gardenDone = true; const top = bridge.map(s => s.y1); shot([16, 9, -58], [34, 2, -75], 80); bridge.forEach((s, i) => { s.off = false; s.v.a = 1; sfx("magic"); const to = top[i]; s.y1 = -18; s.v.p[1] = -18; wait(i*25).then(() => tween(70, k => { s.y1 = lerp(-18, to, k); s.v.p[1] = s.y1 - .4; })); }); await wait(170); free(); });
+    goal("По новым камням — к строителям", "Дальше"); mark = {x: 46, y: 4, z: -78}; await until(() => me.x > 42 && me.ground && me.y > 3.8); nextStage();
+  },
+
+  async cubes() {
+    G.gardenDone = true; cubePlaced.clear(); cubeOpen = 0; reset(43, 4, -81); cam.yaw = -1.2; snapCam(); Snd.mood("space"); const bob = folk.find(f => f.name === "cube");
+    const loose = cubesLoose.map((p, i) => ({i, p: p.slice(), fly: false, gone: false, c: ["#ff9a7a", "#ffd07a", "#8fe0b0"][Math.floor(MISSING[i]/9)]}));
+    const nearCube = () => Math.hypot(me.x-62, me.z+86) < 7.5;
+    for (const q of loose) acts.push({who: {get x() { return q.p[0]; }, get y() { return q.p[1] - .8; }, get z() { return q.p[2]; }}, r: 2.6, label: "взять кубик", when: () => !q.gone, fn() {
+      q.gone = true; sfx("pick"); carry = {q, put: () => nearCube() ? "поставить на место" : "положить", hold() { q.p = V3.mix(q.p, [me.x, me.y + 2.9, me.z], .3); }, drop() {
+        carry = null; if (!nearCube()) { q.p = [me.x + Math.cos(me.yaw)*1.2, me.y + .8, me.z - Math.sin(me.yaw)*1.2]; q.gone = false; sfx("place"); if (floorAt(q.p[0], q.p[2], me.y + .2)[0] < me.y - 2) q.p = [me.safe[0], me.safe[1] + .8, me.safe[2]]; return; }
+        const a = q.p.slice(), b = cubeCell[MISSING[q.i]]; sfx("whoosh"); tween(45, k => { q.p = V3.mix(a, b, k); q.p[1] += 3*Math.sin(k*Math.PI); }).then(() => { cubePlaced.add(q.i); q.done = true; sfx("place"); boom(b, q.c, 24); goal(`Верните кубики на место: ${cubePlaced.size} из 3`, "Три в кубе"); });
+      }}; }});
+    stageDraw = (out, t) => { bigCube(out, t); for (const q of loose) if (!q.done) { out.push({m: "box", p: q.p, r: [0, q.gone ? 0 : t/1500, 0], s: [1.5, 1.5, 1.5], c: q.c, e: .15}); glows.push({p: q.p, r: 2.4, c: "#ffd27a", a: .4}); } };
+    stageStep = () => { const q = loose.filter(o => !o.gone).sort((a, b) => Math.hypot(a.p[0]-me.x, a.p[2]-me.z) - Math.hypot(b.p[0]-me.x, b.p[2]-me.z))[0]; mark = carry ? {x: 62, y: 8, z: -81.5} : q ? {x: q.p[0], y: q.p[1] - 1, z: q.p[2]} : null; };
+    if (!G.seenCubes) { G.seenCubes = 1; await scene(async () => { await shot([50, 8, -70], [58, 5, -80], 70); bob.hop = .01; await say("d1"); await shot([62, 12, -70], [62, 6, -86], 70); await wait(50); free(); }); }
+    goal("Верните кубики на место: 0 из 3", "Три в кубе"); await until(() => cubePlaced.size === 3); stageStep = null; mark = null; goal("");
+    await scene(async () => { Snd.mood("color"); sfx("win"); guide.at = [56.5, 10, -80]; await walk(62, -78.5, .16); me.yaw = Math.PI/2; await shot([62, 11, -67], [62, 6, -86], 70); say("d2"); await tween(110, k => { cubeOpen = k; }); await until(() => !talk); await wait(30); sfx("magic"); await tween(100, k => { cubeOpen = 1 - k; }); boom([62, 7, -86], "#ffd27a", 60, .25); await shot([65.5, 6, -73], [62, 5, -80], 60); guide.at = null; await say("d3"); bob.x = 59; bob.z = -77; bob.yaw = 2; await say("d4"); bob.x = 55; bob.z = -75; free(); });
+    nextStage();
+  },
+
+  async net() {
+    G.gardenDone = true; [0, 1, 2].forEach(i => cubePlaced.add(i)); cubeOpen = 0; reset(56, 4, -74.5); Snd.mood("space"); const F = {k: 0, slot: -1, red: 0, up: 0}; const tile = {p: [52, 4.3, -63], a: 0};
+    stageDraw = (out, t) => {
+      bigCube(out, t); const L = M4.move(F.lx || 0, F.up, F.lz || 0), M = netFaces(F.slot, F.k);
+      M.forEach((m, i) => out.push({m: "box", M: M4.chain(L, m, M4.size(N*.97, .16, N*.97)), c: F.red && i === 5 ? "#ff4a4a" : PAL[i], e: F.red && i === 5 ? .6 : .08}));
+      if (F.slot < 0) { out.push({m: "box", p: carry ? tile.p : [tile.p[0], tile.p[1], tile.p[2]], r: [0, tile.a, carry ? .12*Math.sin(t/200) : 0], s: [N*.97, .16, N*.97], c: PAL[5]}); SLOT.forEach(([x, z], i) => { const on = carry && Math.hypot(me.x-x, me.z-z) < 2.6; out.push({m: "box", p: [x, 4.1, z], s: [N*.95, .05, N*.95], c: on ? "#ffffff" : "#ffd27a", a: on ? .6 : .2 + .1*Math.sin(t/300)}); }); if (!carry) glows.push({p: [tile.p[0], 5, tile.p[2]], r: 3.4, c: "#ffd27a", a: .35}); }
+    };
+    const pickSlot = () => SLOT.findIndex(([x, z]) => Math.hypot(me.x-x, me.z-z) < 2.6); let placed = null;
+    acts.push({who: {get x() { return tile.p[0]; }, get y() { return 4; }, get z() { return tile.p[2]; }}, r: 4, label: "поднять грань", when: () => F.slot < 0, fn() { sfx("pick"); carry = {put: () => pickSlot() < 0 ? "положить" : "приложить сюда", hold() { tile.p = V3.mix(tile.p, [me.x, me.y + 2.5, me.z], .3); }, drop() { carry = null; const s = pickSlot(); sfx("place"); if (s < 0) { tile.p = [me.x, me.y + .2, me.z]; if (Math.hypot(me.x-62, me.z+78) > 20) tile.p = [52, 4.2, -63]; return; } F.slot = s; placed(); }}; }});
+    if (!G.seenNet) { G.seenNet = 1; await scene(async () => { await shot([54, 12, -58], [62, 4, -69], 80); await say("e1"); await say("e2"); free(); }); }
+    goal("Приложите шестую грань так, чтобы сложилась коробка", "Развёртка куба");
+    for (;;) {
+      mark = {who: 1, get x() { return carry ? 64 : tile.p[0]; }, y: 4, get z() { return carry ? -68 : tile.p[2]; }}; await new Promise(res => { placed = res; }); mark = null; let ok = F.slot === 0;
+      await scene(async () => { if (me.z > -73.5 && me.z < -62 && me.x > 54) { me.x = 56; me.z = -75; } await shot([54, 12, -57], [62, 5.5, -68], 60); sfx("gate"); await tween(150, k => { F.k = k; }); if (ok) { sfx("win"); boom([60.4, 6, -68], "#ffd27a", 50, .22); await say("e4"); } else { F.red = 1; sfx("bad"); cam.shake = .4; await say("e3"); F.red = 0; await tween(80, k => { F.k = 1 - k; }); F.slot = -1; tile.p = [52, 4.2, -63]; } free(); });
+      if (ok) break;
+    }
+    goal("");
+    await scene(async () => { me.ride = true; const a = [me.x, me.y, me.z]; await tween(50, k => { me.x = lerp(a[0], 60.4, k); me.z = lerp(a[2], -68, k); me.y = lerp(a[1], 4.1 + N + .1, k) + 3*Math.sin(k*Math.PI); }); sfx("whoosh"); Snd.mood("fly"); guide.at = null;
+      await tween(330, k => { F.up = 37*k; F.lz = -47*smooth(clamp(k*1.6 - .6, 0, 1)); me.y = 4.2 + N + F.up; me.z = -68 + F.lz; cam.cut = {eye: [me.x + 12 - 8*k, me.y + 5, me.z + 13], at: [me.x, me.y - 1, me.z]}; }); await fade(1, 30); });
+    nextStage();
+  },
+
+  async glide() {
+    reset(60, 44, -122, ENV.dusk); Snd.mood("wonder"); stageDraw = null; cam.pitch = .3;
+    await scene(async () => { black(); cam.cut = {eye: [60, 49, -108], at: [60, 44, -126]}; fade(0, 50); guide.at = [64, 47, -124]; await shot([56, 47, -113], [60, 45, -124], 130); await say("f1"); await say("f2"); walk(60, -129.6, .09); await shot([66, 48, -122], [60, 45, -130], 60); await say("f3"); });
+    me.ride = true; const R = {s: 0, u: 0, v: 0, vu: 0, vv: 0, got: 0, hit: 0}, rings = [], junk = [], rnd = seeded(8), end = PATH.length - 1; let sp = .0026;
+    for (let i = 0; i < 18; i++) rings.push({s: .7 + i*.49, u: (rnd()-.5)*11, v: (rnd()-.5)*7, r: 2.6, c: PAL[i % 6]}); for (let i = 0; i < 26; i++) junk.push({s: 1.1 + i*.33, u: (rnd()-.5)*20, v: (rnd()-.5)*11, t: ["cube", "ball", "tetra", "octa", "cone"][i % 5], k: .8 + rnd()*.9, c: PAL[(i+3) % 6]});
+    for (const j of junk) if (rings.some(q => Math.abs(q.s-j.s) < .12 && Math.hypot(q.u-j.u, q.v-j.v) < 5)) j.off = true;
+    const at = (s, u, v) => { const f = frameAt(s); return V3.add(V3.add(f.p, V3.mul(f.r, u)), V3.mul(f.u, v)); };
+    rings.forEach(q => { q.p = at(q.s, q.u, q.v); q.f = frameAt(q.s).f; }); junk.forEach(q => { q.p = at(q.s, q.u, q.v); });
+    stageDraw = (out, t) => { for (const q of rings) if (!q.got && Math.abs(q.s-R.s) < 3) { out.push({m: "ring", p: q.p, r: [0, Math.atan2(q.f[0], q.f[2]), 0], s: [q.r, q.r, q.r], c: "#ffd27a", e: .7, ns: 1}); glows.push({p: q.p, r: 4.4, c: q.c, a: .35}); } for (const q of junk) if (!q.off && Math.abs(q.s-R.s) < 3) drawFolk(out, {type: q.t, x: q.p[0], y: q.p[1] - .8 + Math.sin(t/500 + q.s*9)*.4, z: q.p[2], yaw: t/1500 + q.s, k: q.k, c: q.c, seed: q.s, hop: 0}, t); };
+    Snd.mood("fly"); goal("Ловите кольца: 0 из 18", "Полёт бумажного адвоката"); toast("WASD — рулить", "Плоское отлично летает", 200); sfx("whoosh"); say("f4"); control = false;
+    stageStep = () => {
+      const [x, y] = axes(); R.vu = lerp(R.vu, x*.16, .08); R.vv = lerp(R.vv, -y*.12, .08); R.u = clamp(R.u + R.vu, -9.5, 9.5); R.v = clamp(R.v + R.vv, -6, 6); sp = lerp(sp, R.hit > 0 ? .0018 : .0037, .03); if (R.hit > 0) R.hit--; const L = V3.len(V3.sub(along(R.s + .01), along(R.s)))/.01; R.s = Math.min(end - .02, R.s + sp*62/L); const f = frameAt(R.s), p = at(R.s, R.u, R.v);
+      me.x = p[0]; me.y = p[1]; me.z = p[2]; me.yaw = me.turn = Math.atan2(-f.f[2], f.f[0]); me.pitch = -1.05 + R.vu*2.2; me.roll = Math.asin(clamp(f.f[1], -1, 1)) + R.vv*2; guide.at = at(R.s + .12, R.u*.4 + 4, R.v*.4 + 2.5); guide.x = lerp(guide.x, guide.at[0], .1); guide.y = lerp(guide.y, guide.at[1], .1); guide.z = lerp(guide.z, guide.at[2], .1);
+      cam.cut = {eye: V3.add(V3.add(p, V3.mul(f.f, -9.5)), [0, 3 - R.v*.15, 0]), at: V3.add(p, V3.mul(f.f, 7))}; if (G.t % 3 === 0) puffs.push({p: p.slice(), v: [0, 0, 0], n: 34, c: "#ffb45e"});
+      for (const q of rings) if (!q.got && Math.abs(q.s-R.s) < .05 && V3.len(V3.sub(q.p, p)) < q.r + .5) { q.got = true; R.got++; sp = .0052; sfx("shard"); boom(q.p, q.c, 22, .2); goal(`Ловите кольца: ${R.got} из 18`, "Полёт бумажного адвоката"); }
+      for (const q of junk) if (!q.off && !q.hit && V3.len(V3.sub(V3.add(q.p, [0, .2, 0]), V3.add(p, [0, .5, 0]))) < 1.5*q.k + .5) { q.hit = true; R.hit = 40; cam.shake = .7; sfx("bad"); R.vu = (R.u - q.u > 0 ? 1 : -1)*.35; boom(q.p, "#ffffff", 12); }
+    };
+    await until(() => R.s >= end - .03); stageStep = null; G.rings = R.got; toast(`Колец: ${R.got} из 18`, R.got > 13 ? "Птицы завидуют" : "Для адвоката прекрасно", 200); await scene(async () => { const a = [me.x, me.y, me.z]; await tween(60, k => { me.y = lerp(a[1], PLANE, k); me.z = a[2] + (JAIL[1] + 15.5 - a[2])*k; me.pitch = lerp(-1.05, 0, k); me.roll *= .9; cam.cut = {eye: V3.mix(cam.eye, [me.x + 6, PLANE + 9, me.z + 13], .1), at: V3.mix(cam.at, [me.x, PLANE + 1, me.z], .1)}; }); sfx("land"); });
+    nextStage();
+  },
+
+  async prison() {
+    reset(JAIL[0], PLANE, JAIL[1] + 16, ENV.under); Snd.mood("tense"); deathY = PLANE - 5; const [jx, jz] = JAIL, OUT = {x: jx - 42, y: PLANE, z: jz + 40}, ko = {x: jx, z: jz, a: .4, up: 0}, guards = [0, 1, 2, 3, 4].map(i => ({x: jx + 14*Math.cos(i*1.26 + 2.6), z: jz + 14*Math.sin(i*1.26 + 2.6), a: 0, i})), cast = []; let alarm = 0, rnd = seeded(4);
+    const crowd = Array.from({length: 22}, (_, i) => ({x: jx - 40 + rnd()*76, z: jz - 26 + rnd()*64, a: rnd()*TAU, t: ["f0", "f1", "f2", "li"][i % 4]})).filter(q => Math.hypot(q.x-jx, q.z-jz) > 16);
+    const ring = new Map(), ripple = (x, z) => ring.set(G.t + Math.random(), [x, z]);
+    stageDraw = (out, t) => {
+      for (const q of crowd) out.push(lying(flatTex[q.t], q.x, q.z, q.a, 3)); for (const q of guards) { out.push(lying(flatTex.cap, q.x, q.z, q.a, 3.2, PLANE + .08)); if (alarm) glows.push({p: [q.x, PLANE + .3, q.z], r: 1.8, c: "#ff4a3a", a: .5}); } for (const q of cast) out.push(lying(flatTex[q.t], q.x, q.z, q.a, q.k || 3.4, PLANE + .09));
+      if (!ko.gone) { if (ko.up) out.push(card(flatTex.ko, ko.x, PLANE + ko.y, ko.z, me.turn, 3.1)); else out.push(lying(flatTex.ko, ko.x, ko.z, ko.a + .2*Math.sin(t/700), 3.1, PLANE + .1)); glows.push({p: [ko.x, PLANE + .5 + (ko.y || 0), ko.z], r: 3, c: "#b07cff", a: .4}); }
+      if (ko.up) { out.push({m: "torus", p: [OUT.x, PLANE + .05, OUT.z], s: [2.4, .3, 2.4], c: "#7ff0b0", e: .8, ns: 1}); glows.push({p: [OUT.x, PLANE + 1, OUT.z], r: 5, c: "#7ff0b0", a: .35}); } for (const [n, [x, z]] of ring) { const k = (G.t - n)/40; if (k > 1) ring.delete(n); else out.push({m: "ring", p: [x, PLANE + .05, z], r: [Math.PI/2, 0, 0], s: [.5 + 2.6*k, .5 + 2.6*k, .4], c: "#cfe0ff", a: 1 - k, e: 1, ns: 1}); }
+    };
+    stageStep = () => {
+      const low = me.y < PLANE + .25; if (low && me.moving && G.t % 16 === 0) ripple(me.x, me.z); for (const q of crowd) { q.x += Math.cos(q.a)*.012; q.z += Math.sin(q.a)*.012; q.a += .004*Math.sin(G.t/90 + q.x); }
+      if (alarm && !G.cut) for (const q of guards) { const dx = me.x-q.x, dz = me.z-q.z, d = Math.hypot(dx, dz); q.a = turnTo(q.a, Math.atan2(dz, dx), .05); const v = q.rest > 0 ? 0 : .1 + q.i*.005; if (q.rest > 0) q.rest--; q.x += Math.cos(q.a)*v; q.z += Math.sin(q.a)*v; for (const o of guards) if (o !== q) { const ex = q.x-o.x, ez = q.z-o.z, e = Math.hypot(ex, ez) || 1; if (e < 2.6) { q.x += ex/e*.04; q.z += ez/e*.04; } } if (d < 1.5 && low && !(q.rest > 0)) { q.rest = 90; me.vy = .3; me.ground = false; me.vx = dx/d*.4; me.vz = dz/d*.4; cam.shake = .5; sfx("bad"); boom([me.x, me.y + .5, me.z], "#ff5570", 14); toast("Укололи в подошву!", "Подпрыгните, и они проскочат под вами.", 110); } } else if (!alarm) guards.forEach(q => { q.a += .006; q.x = jx + 14*Math.cos(q.i*1.26 + G.t/300); q.z = jz + 14*Math.sin(q.i*1.26 + G.t/300); q.a = q.i*1.26 + G.t/300 + Math.PI/2; });
+      if (carry) { ko.x = lerp(ko.x, me.x - Math.cos(me.yaw)*1.4, .2); ko.z = lerp(ko.z, me.z + Math.sin(me.yaw)*1.4, .2); ko.y = lerp(ko.y, me.y - PLANE + 1.1, .2); }
+    };
+    if (!G.seenJail) { G.seenJail = 1; await scene(async () => { await shot([jx + 4, PLANE + 24, jz + 18], [jx, PLANE, jz], 90); await say("p1"); await shot([jx + 4, PLANE + 5, jz + 25], [jx, PLANE + 1, jz + 12], 70); await say("p2"); free(); }); }
+    goal("Перешагните стены и дойдите до Косого", "Тюрьма Совета"); mark = {x: jx, y: PLANE, z: jz}; let took = false; acts.push({x: jx, y: PLANE, z: jz, r: 3, label: "поднять Косого", when: () => !took, fn() { took = true; }}); await until(() => took); mark = null;
+    await scene(async () => { sfx("magic"); ko.up = 1; ko.y = .1; shot([jx + 5, PLANE + 4, jz + 8], [jx, PLANE + 1.5, jz], 60); await say("p3"); await tween(80, k => { ko.y = .1 + 2.6*k; }); boom([jx, PLANE + 2, jz], "#b07cff", 30); await say("p4"); free(); });
+    carry = {}; alarm = 1; sfx("alarm"); Snd.mood("chase"); goal("Донесите Косого до зелёного круга. Прыгайте через стражу", "Побег"); mark = OUT; control = true; await until(() => Math.hypot(me.x-OUT.x, me.z-OUT.z) < 2.6 && me.ground); alarm = 0; carry = null; mark = null; goal("");
+    await scene(async () => { Snd.mood("wonder"); sfx("win"); const a = {x: ko.x, z: ko.z}; tween(50, k => { ko.x = lerp(a.x, OUT.x + 2.4, k); ko.z = lerp(a.z, OUT.z, k); ko.y = 1.1 + Math.sin(k*3.1); }); me.yaw = 0; await shot([OUT.x + 1.2, PLANE + 3, OUT.z + 8], [OUT.x + 1.2, PLANE + 1.4, OUT.z], 70); await say("p5"); await say("p6"); await tween(90, k => { ko.y = 1.1 + 22*k*k; }, linear); ko.gone = true; guards.forEach((q, i) => { q.x = jx - 5 + i*2.6; q.z = jz + 7.5; q.a = -Math.PI/2; });
+      cast.push({t: "ci", x: jx, z: jz + 12.5, a: -Math.PI/2, k: 5}, {t: "cap", x: jx + 4, z: jz + 10.5, a: 2.6}, {t: "br", x: jx - 4.5, z: jz + 12, a: -.4}); stageStep = null; me.x = jx + 9; me.z = jz + 17; me.yaw = 2.5; await shot([jx + 2, PLANE + 14, jz + 19], [jx, PLANE, jz + 8], 80); await say("p7"); await say("p8"); await say("p9"); await shot([jx - 3, PLANE + 6, jz + 16], [jx - 4, PLANE, jz + 11.5], 60); await say("p10"); await fade(1, 60); });
+    nextStage();
+  },
+
+  async fourth() {
+    reset(-70, 10, 57, ENV.night); cam.yaw = Math.PI; snapCam(); Snd.mood("wonder"); deathY = -4; me.yaw = -Math.PI/2; const boss = G.boss = {list: [], hp: 3, safe: 0, on: false}; let cube4 = 0, w4 = 0; me.fell = () => { tiles.forEach(q => { q.t = 0; q.s.off = false; q.s.v.p[1] = 9.65; }); };
+    stageDraw = (out, t) => {
+      for (const q of tiles) { const y = q.s.v.p[1] + .37; out.push({m: "floor", p: [q.s.x, y, q.s.z], r: [0, Math.PI, 0], s: [4.2, 1, 4.2], tex: q.tex, e: .75, ns: 1}); if (q.lit) glows.push({p: [q.s.x, y + .3, q.s.z], r: 3.6, c: "#7ff0b0", a: .55}); }
+      for (const b of boss.list) { if (b.wait > 0) { const q = 1 - b.wait/75; out.push({m: "tube", p: [b.x, ARENA.y + .04, b.z], s: [b.R*q, .03, b.R*q], c: "#ffd93b", a: .35}, {m: "torus", p: [b.x, ARENA.y + .05, b.z], s: [b.R*.82, .1, b.R*.82], c: "#ffd93b", e: 1, a: .5 + .5*Math.abs(Math.sin(b.wait/6)), ns: 1}); } else { out.push(b.cube ? {m: "box", p: [b.x, ARENA.y + b.R*.55, b.z], r: [0, b.w*.4, 0], s: [b.R*1.2, b.R*1.2, b.R*1.2], c: "#7ff0b0", e: .25} : {m: "ball", p: [b.x, ARENA.y + b.r*.25, b.z], s: [b.r, b.r, b.r], c: "#d7a6ff", e: .25}); glows.push({p: [b.x, ARENA.y + 1, b.z], r: b.R*1.9, c: b.cube ? "#7ff0b0" : "#b07cff", a: .4}); } }
+      if (cube4 > 0) { const a = t/1400, b = t/2100, P = []; for (let i = 0; i < 16; i++) { let v = [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]; v = [v[0]*Math.cos(a) - v[3]*Math.sin(a), v[1]*Math.cos(b) - v[2]*Math.sin(b), v[1]*Math.sin(b) + v[2]*Math.cos(b), v[0]*Math.sin(a) + v[3]*Math.cos(a)]; const k = 5.4/(3.1 - v[3])*cube4; P.push([ARENA.x + v[0]*k, ARENA.y + 8 + v[1]*k, ARENA.z + 4 + v[2]*k, v[3]]); }
+        for (let i = 0; i < 16; i++) { glows.push({p: P[i].slice(0, 3), r: 1.1, c: "#ffffff", a: .9}); for (let b = 1; b < 16; b *= 2) if (!(i & b)) out.push(rod(P[i].slice(0, 3), P[i | b].slice(0, 3), .09, b === 8 ? "#ffd27a" : "#9fd8ff", .9)); } glows.push({p: [ARENA.x, ARENA.y + 8, ARENA.z + 4], r: 13*cube4, c: "#6a5aff", a: .4}); }
+    };
+    let row = 0; stageStep = () => {
+      for (const q of tiles) if (me.on === q.s) { if (q.ok) { if (!q.lit) { q.lit = true; row = q.row + 1; sfx("good"); boom([q.s.x, 10.4, q.s.z], "#7ff0b0", 22); goal(`Прыгайте на следующее число: ${[1, 2, 4, 8, 16].slice(0, row + 1).join(", ")}${row < 4 ? ", …" : ""}`, "Каждый раз вдвое больше"); if (row === 4) say("q7"); } } else if (++q.t === 14) { sfx("bad"); q.s.off = true; } }
+      for (const q of tiles) if (q.s.off) q.s.v.p[1] -= .3;
+      for (const b of boss.list) { if (b.wait > 0) { if (--b.wait === 0) { sfx("boom"); cam.shake = .35; } continue; } b.w += b.v; b.r = Math.sqrt(Math.max(0, b.R*b.R - b.w*b.w)); if (b.w > b.R) b.done = true; const d = Math.hypot(me.x-b.x, me.z-b.z), q = b.cube ? b.R*.68 : b.r*.95; if (!b.done && !boss.safe && !G.cut && d < q + .4 && me.y < ARENA.y + q*1.1) { boss.hp--; boss.safe = 90; cam.shake = .8; sfx("bad"); boom([me.x, me.y + 1, me.z], "#ff5570", 24); me.vy = .24; me.ground = false; me.vx = (me.x-b.x)/(d || 1)*.5; me.vz = (me.z-b.z)/(d || 1)*.5; hearts(); } }
+      boss.list = boss.list.filter(b => !b.done); if (boss.safe > 0) boss.safe--;
+      if (boss.on) { const d = Math.hypot(me.x-ARENA.x, me.z-ARENA.z); if (d > 13.6) { me.x = ARENA.x + (me.x-ARENA.x)/d*13.6; me.z = ARENA.z + (me.z-ARENA.z)/d*13.6; } }
+    };
+    const hearts = () => goal("Не стойте на метках " + "♥".repeat(Math.max(0, boss.hp)) + "♡".repeat(3 - Math.max(0, boss.hp)), "Гости из четвёртого измерения"); tiles.forEach(q => { q.lit = false; });
+    await scene(async () => { fade(0, 50); guide.at = [-66.5, 12.6, 59]; await shot([-77, 13.5, 51], [-69, 11.4, 59], 10); guide.yaw = 4; await say("q1"); await say("q2"); await say("q3"); guide.s = 1.25; cam.shake = .3; await say("q4"); guide.s = 1; await say("q5"); await shot([-70, 17, 52], [-70, 9, 78], 80); await say("q6"); guide.at = null; free(); });
+    goal("Прыгайте на следующее число: 1, …", "Каждый раз вдвое больше"); mark = {x: -70, y: 10, z: 104}; await until(() => Math.hypot(me.x-ARENA.x, me.z-ARENA.z) < 13.8 && me.ground); mark = null; deathY = -4; me.fell = null; await until(() => !talk);
+    await scene(async () => { Snd.mood("hyper"); guide.at = [ARENA.x + 3, 13, ARENA.z - 6]; boss.list.push({x: ARENA.x, z: ARENA.z + 5, R: 5, r: 0, w: -5, v: .045, wait: 0}); boss.safe = 400; walk(ARENA.x - 2, ARENA.z - 6, .12); await shot([ARENA.x - 8, 16, ARENA.z - 14], [ARENA.x, 11, ARENA.z + 2], 60); guide.scared = 1; await say("x1"); await say("x2"); free(); guide.at = null; }); hearts(); boss.safe = 60; boss.on = true; cam.yaw = Math.PI; cam.wide = 1.45; cam.pitch = .55;
+    const waves = [[0, 0, 0, 0], [1, 1, 1, 1], [0, 1, 0, 0, 1, 0, 1, 0]];
+    for (let j = 0; j < 3; j++) for (;;) { boss.hp = 3; hearts(); let n = 0, w = 30; if (j === 1) toast("Тессеракт гранью вперёд", "Куб возникает сразу весь и так же исчезает.", 200); await until(() => { if (n < waves[j].length && --w <= 0) { const near = n % 2 === 0, a = Math.random()*TAU, r = near ? 0 : 3 + Math.random()*7, x = clamp(near ? me.x : ARENA.x + r*Math.cos(a), ARENA.x - 11, ARENA.x + 11), z = clamp(near ? me.z : ARENA.z + r*Math.sin(a), ARENA.z - 11, ARENA.z + 11); boss.list.push({x, z, R: 4 + Math.random()*1.4, r: 0, w: 0, v: .05, wait: 75, cube: waves[j][n]}); const b = boss.list[boss.list.length-1]; b.w = -b.R; n++; w = j === 2 ? 62 : 105; } return boss.hp <= 0 || (n === waves[j].length && !boss.list.length); }); if (boss.hp > 0) { sfx("good"); break; } boss.list = []; toast("Ещё раз", "Жёлтый круг показывает, где вырастет гость.", 130); await wait(80); }
+    boss.on = false; goal(""); await scene(async () => { Snd.mood("wonder"); walk(ARENA.x - 3, ARENA.z - 6, .15); guide.at = [ARENA.x + 3, 12.6, ARENA.z - 6]; shot([ARENA.x - 4, 13, ARENA.z - 17], [ARENA.x, 15.5, ARENA.z + 4], 100); sfx("magic"); await tween(140, k => { cube4 = k; }); await say("x3"); await wait(60); guide.scared = 1; guide.s = 1.4; cam.shake = .6; sfx("boom"); await shot([ARENA.x - 5, 12.5, ARENA.z - 11], [ARENA.x + 2, 12.4, ARENA.z - 6], 40); await say("x4"); tween(80, k => { cube4 = 1 - k; }); me.ride = true; sfx("whoosh"); say("x5"); await tween(170, k => { me.y = ARENA.y + 5*Math.sin(Math.min(1, k*2)*1.57) - 60*Math.max(0, k-.3)**2; me.roll = k*9; me.x = ARENA.x - 3 - 14*k; cam.cut = {eye: [ARENA.x - 16, 16, ARENA.z - 20], at: [me.x, me.y, me.z]}; }, linear); await until(() => !talk); await fade(1, 40); });
+    nextStage();
+  },
+
+  async point() {
+    reset(0, 0, 8, ENV.void); voidWorld = true; count(); guide.hide = true; Snd.mood("line"); black(); let said = 0, sz = .5; me.yaw = Math.PI/2; snapCam();
+    stageDraw = (out, t) => { const k = sz + (talk && talk.who === "pt" ? .25*Math.abs(Math.sin(t/70)) : .05*Math.sin(t/300)); out.push({m: "ball", p: [0, 1.6, 0], s: [k*.35, k*.35, k*.35], c: "#ffffff", e: 1, ns: 1}); glows.push({p: [0, 1.6, 0], r: 5*k + 2, c: "#fff3d0", a: .8}, {p: [0, 1.6, 0], r: 13*k, c: "#6a5aff", a: .5}); for (let i = 0; i < 5; i++) { const q = ((G.t/160 + i/5) % 1); out.push({m: "ring", p: [0, .03, 0], r: [Math.PI/2, 0, 0], s: [14*q + .1, 14*q + .1, .5], c: "#8f86ff", a: (1-q)*.35, e: 1, ns: 1}); } };
+    stageStep = () => { const d = Math.hypot(me.x, me.z); if (d < 1.4) { me.x *= 1.4/(d || 1); me.z *= 1.4/(d || 1); } if (d > 16) { me.x *= 16/d; me.z *= 16/d; } };
+    fade(0, 70); await wait(60); say("y1"); goal("Поговорите с Точкой", "Мир, в котором одна жительница"); acts.push({x: 0, y: 0, z: 0, r: 4.5, label: "поговорить", when: () => !talk, fn() { said++; }}); await until(() => said > 0); goal(""); mark = null;
+    await scene(async () => { await shot([3.5, 3, 7], [0, 1.4, 1], 60); await say("y2"); await say("y3"); sfx("laugh"); await tween(40, k => { sz = .5 + .4*k; }); me.yaw = -.8; await say("y4"); await fade(1, 80); });
+    nextStage();
+  }
+};
+const black = () => { $("fade").style.opacity = 1; };
+
+ORDER.push([2, "wake", "Вверх"], [2, "garden", "Сад теней"], [2, "cubes", "Три в кубе"], [2, "net", "Лифт из плоскости"], [2, "glide", "Полёт"], [2, "prison", "Перешагнуть стены"], [2, "fourth", "Дальше куба"], [2, "point", "Точка"], [1, "cell", "Семь лет спустя", 2]);
+CHAPTERS[2] = {stages, step, draw, key, begin() {}};
+return {floor: (x, z, y) => floorAt(x, z, y)[0], me, cam, guide, solids, tiles, folk, acts, SLOT, rings: () => stageDraw, get carry() { return carry; }, get mark() { return mark; }};
+})();
+
+</script>
+<script>
+boot();
+(function(){
+  $("mSite").onclick = () => { location.href = "igry.html"; };
+  const sync = () => document.body.classList.toggle("menu", !$("menu").hidden);
+  new MutationObserver(sync).observe($("menu"), {attributes: true}); sync();
+  if (!matchMedia("(pointer:coarse)").matches && !/[?&]touch/.test(location.search)) return;
+  document.body.classList.add("touch");
+  $("skip").textContent = "Коснитесь экрана: дальше";
+  $("keys").innerHTML = "<b>Круг слева</b> идти · <b>кнопки справа</b> действие и прыжок · <b>касание</b> листает реплики";
+  const send = (type, code) => dispatchEvent(new KeyboardEvent(type, {code}));
+  const pad = $("pad"), dot = pad.firstElementChild, dirs = ["KeyW", "KeyA", "KeyS", "KeyD"], held = new Set();
+  const press = want => dirs.forEach(c => { if (want.has(c) && !held.has(c)) { held.add(c); send("keydown", c); } else if (!want.has(c) && held.has(c)) { held.delete(c); send("keyup", c); } });
+  const move = e => {
+    const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2, L = Math.hypot(x, y), k = Math.min(1, 44/(L || 1)), w = new Set();
+    dot.style.transform = `translate(${x*k}px,${y*k}px)`;
+    if (L > 14) { if (x > L*.38) w.add("KeyD"); if (x < -L*.38) w.add("KeyA"); if (y > L*.38) w.add("KeyS"); if (y < -L*.38) w.add("KeyW"); }
+    press(w);
+  };
+  const stop = () => { dot.style.transform = ""; press(new Set()); };
+  pad.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); pad.setPointerCapture(e.pointerId); move(e); });
+  pad.addEventListener("pointermove", e => { if (pad.hasPointerCapture(e.pointerId)) move(e); });
+  pad.addEventListener("pointerup", stop); pad.addEventListener("pointercancel", stop);
+  for (const [id, code] of [["bE", "KeyE"], ["bJ", "Space"]]) {
+    $(id).addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); send("keydown", code); });
+    for (const t of ["pointerup", "pointercancel", "pointerleave"]) $(id).addEventListener(t, () => send("keyup", code));
+  }
+  $("bM").addEventListener("click", e => { e.stopPropagation(); openMenu(true); });
+  $("stage").addEventListener("click", e => { if (!G.menu && talk && !e.target.closest("button")) endTalk(); });
+})();
+</script>
+</body>
+</html>
