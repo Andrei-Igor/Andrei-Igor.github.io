@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Строительство и ремонт — Игорь Афанасьев</title>
-<meta name="description" content="Строю дом сам: расчёты, 3D-модель, калькулятор листов панелей на стену.">
+<meta name="description" content="Визуализация интерьера, раскрой панелей, расчёт комнаты и лист замера: инструменты для ремонта прямо в браузере.">
+<meta property="og:title" content="Строительство и ремонт — Игорь Афанасьев">
+<meta property="og:description" content="Визуализация интерьера, раскрой панелей, расчёт комнаты и лист замера: инструменты для ремонта прямо в браузере.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,29 +18,53 @@
 <div class="wrap page">
   <div class="crumb"><a href="index.html">Главная</a> / Строительство и ремонт</div>
   <h1 class="disp" style="font-size:clamp(38px,9vw,110px)">Строительство и ремонт</h1>
-  <p class="lead">Строю и ремонтирую свой дом сам: электрика, отопление, гараж, двор, отделка. Сначала считаю, потом покупаю и режу.</p>
+  <p class="lead">Проект до первого реза: визуализация, точный раскрой, смета материалов. Инструменты открываются прямо на странице.</p>
+  <div class="btns"><a class="btn main" href="#raskroi">Раскрой панелей</a><a class="btn" href="#komnata">Расчёт комнаты</a></div>
 </div>
 <section><div class="wrap">
-  <div class="tag rv">// готово и работает</div>
-  <div class="grid">
-    <div class="card rv">
-      <span class="st">Бесплатно</span>
-      <h3 class="disp">Сколько листов панелей</h3>
-      <p>Размеры стены и окон на входе. На выходе чертёж раскладки, раскрой каждого листа, цена и сколько клея брать. Один расчёт сэкономил мне четыре листа, около 46 тысяч рублей.</p>
-      <div class="links"><a href="https://andrei-igor.github.io/skolko-listov/">Калькулятор →</a><a href="https://t.me/skolko_listov_bot">В Telegram →</a><a href="https://youtube.com/shorts/b97YF-0aT-0">Ролик →</a></div>
-    </div>
-    <div class="card soon rv">
-      <span class="st">Дальше</span>
-      <h3 class="disp">Расчёт целой комнаты</h3>
-      <p>Полы, стены, материалы и смета в одном месте. Появится здесь и в Telegram.</p>
-      <div class="links"><a href="https://t.me/igor_sdelal">Узнать первым →</a></div>
+  <div class="tag rv">// визуализации</div>
+  <h2 class="disp rv">Интерьер до ремонта</h2>
+  <div class="gallery rv"><div class="view fill" id="view"><img src="dom-1.svg" alt="Кухня: мрамор и рейки"></div><div class="cpt" id="cpt">Кухня: мрамор и рейки</div><div class="ths"><button class="th on" data-i="dom-1.svg" aria-label="Кухня: мрамор и рейки"><img loading="lazy" src="dom-1.svg" alt="Кухня: мрамор и рейки"></button><button class="th" data-i="dom-2.svg" aria-label="Гостиная, день"><img loading="lazy" src="dom-2.svg" alt="Гостиная, день"></button><button class="th" data-i="dom-3.svg" aria-label="Гостиная, зона дивана"><img loading="lazy" src="dom-3.svg" alt="Гостиная, зона дивана"></button><button class="th" data-i="dom-4.svg" aria-label="Гостиная, вечер"><img loading="lazy" src="dom-4.svg" alt="Гостиная, вечер"></button><button class="th" data-i="dom-5.svg" aria-label="Материалы крупно"><img loading="lazy" src="dom-5.svg" alt="Материалы крупно"></button></div></div>
+  <p class="fine">Это 3D-визуализации проекта: реальные размеры помещения, материалы и раскладка листов.</p>
+</div></section>
+<section id="raskroi"><div class="wrap">
+  <div class="tag rv">// онлайн-инструмент</div>
+  <h2 class="disp rv">Раскрой панелей</h2>
+  <p class="lead" style="margin:0 0 22px">Введите размеры стены, окон и дверей. Программа сравнит раскладки и покажет чертёж, список листов, клей и отходы.</p>
+  <iframe class="tool-frame" src="https://andrei-igor.github.io/skolko-listov/" title="Раскрой панелей" loading="lazy"></iframe>
+  <div class="links2"><a href="https://andrei-igor.github.io/skolko-listov/">На весь экран →</a><a href="https://t.me/skolko_listov_bot">Открыть в Telegram →</a></div>
+</div></section>
+<section id="komnata"><div class="wrap two">
+  <div class="tl rv"><h3 class="disp">Расчёт комнаты</h3><p>Площади и материалы для прямоугольной комнаты.</p>
+    <div class="f2"><label>Длина, м<input id="rL" inputmode="decimal" value="5"></label><label>Ширина, м<input id="rW" inputmode="decimal" value="3,6"></label><label>Высота, м<input id="rH" inputmode="decimal" value="2,7"></label><label>Окна и двери, м²<input id="rO" inputmode="decimal" value="4"></label><label>Запас, %<input id="rZ" inputmode="decimal" value="10"></label><label>Краска, м² с литра<input id="rP" inputmode="decimal" value="10"></label></div>
+    <div class="res rows" id="roomR"></div></div>
+  <div>
+    <div class="tag rv">// файлы и видео</div>
+    <div class="files rv">
+      <a class="file" id="pdf" href="#komnata" download="list-zamera.pdf"><b>Лист замера комнаты</b><span>PDF, A4. Распечатать и заполнить на объекте.</span><i>Скачать ↓</i></a>
+      <a class="file" href="https://youtube.com/shorts/b97YF-0aT-0"><b>28 листов или 32?</b><span>Короткое видео: как раскладка сокращает закупку на четыре листа.</span><i>Смотреть →</i></a>
+      <div class="file off"><b>3D-просмотр комнаты</b><span>Модель, которую можно крутить и примерять материалы. Готовится.</span></div>
     </div>
   </div>
 </div></section>
+<section><div class="wrap"><div class="sub rv"><div><h3 class="disp">Подписка</h3><p>Канал бесплатный: новые калькуляторы, файлы и видео выходят там первыми. Платный доступ к расширенным версиям готовится.</p></div><a class="btn main" href="https://t.me/igor_sdelal">Подписаться</a></div></div></section>
+<script>
+(function(){
+document.querySelectorAll('.th').forEach(function(b){b.onclick=function(){document.querySelectorAll('.th').forEach(function(x){x.classList.toggle('on',x===b)});var t=b.getAttribute('aria-label');document.getElementById('view').innerHTML='<img src="'+b.dataset.i+'" alt="'+t+'">';document.getElementById('cpt').textContent=t}});
+var $=function(i){return document.getElementById(i)},id=['rL','rW','rH','rO','rZ','rP'],f=function(v,d){return v.toLocaleString('ru-RU',{maximumFractionDigits:d})};
+function room(){var v=id.map(function(i){return parseFloat($(i).value.replace(',','.'))}),R=$('roomR');
+if(v.some(function(x){return!(x>=0)})||!(v[0]>0&&v[1]>0&&v[2]>0&&v[5]>0)){R.innerHTML='<span class="bad">Заполните все поля числами</span>';return}
+var fl=v[0]*v[1],p=2*(v[0]+v[1]),w=p*v[2]-v[3],k=1+v[4]/100;if(w<=0){R.innerHTML='<span class="bad">Проёмы больше площади стен, проверьте размеры</span>';return}
+R.innerHTML=[['Пол и потолок',f(fl,1)+' м²'],['Стены без проёмов',f(w,1)+' м²'],['Периметр',f(p,1)+' м'],['Напольное покрытие с запасом',f(fl*k,1)+' м²'],['Отделка стен с запасом',f(w*k,1)+' м²'],['Краска на стены, 2 слоя',f(Math.ceil(w*2/v[5]*10)/10,1)+' л']].map(function(r){return'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('')}
+id.forEach(function(i){$(i).oninput=room});room();
+})();
+fetch('list-zamera.txt').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){var s=atob(t.replace(/\s+/g,'')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);document.getElementById('pdf').href=URL.createObjectURL(new Blob([a],{type:'application/pdf'}))}).catch(function(){document.getElementById('pdf').hidden=true});
+</script>
 <div class="contact"><div class="wrap">
   <div class="tag rv">// на связи</div>
-  <h2 class="disp rv">Строишь сам?</h2>
+  <h2 class="disp rv">Есть объект?</h2>
   <a class="big rv" href="https://t.me/igor_sdelal">Написать в Telegram →</a>
+  <p class="rv">Пришлите размеры стен и проёмов. Подскажем раскладку и количество материала.</p>
 </div></div>
 </main>
 <footer><div class="wrap"><span>© 2026 Игорь Афанасьев</span><a href="index.html">На главную</a></div></footer>
