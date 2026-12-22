@@ -93,7 +93,7 @@
     <button id="mCont" hidden>Продолжить</button>
     <button id="mEps">Эпизоды</button>
     <div id="eps" hidden></div>
-    <button id="mVoice" hidden>Голоса: включены</button>
+    <button id="mVoice">Голоса: включены</button>
     <button id="mMusic">Музыка: включена</button>
     <button id="mSite">На сайт</button>
     <div id="keys"><b>WASD / стрелки</b> идти · <b>E</b> действие · <b>Пробел</b> рывок или прыжок · <b>колесо</b> камера · <b>мышь</b> оглядеться в объёме · <b>Esc</b> меню</div>
@@ -273,7 +273,7 @@ const LINES = {
 
 </script>
 <script>
-const VOICES = {};
+const VOICES = {"i1": 1.0, "i2": 1.0, "i3": 1.0, "h1": 1.5, "h2": 1.35, "h3": 1.5, "h4": 1.5, "h5": 1.5, "h6": 1.0, "h7": 1.5, "h8": 1.0, "h9": 1.35, "s1": 1.0, "s2": 1.0, "t1": 1.38, "t2": 0.96, "t3": 0.86, "t4": 0.96, "t5": 0.86, "t6": 1.38, "t7": 1.62, "t8": 0.86, "g1": 1.04, "g2": 1.0, "k1": 0.96, "k2": 0.86, "g3": 1.04, "m1": 0.84, "m2": 0.84, "m3": 1.04, "m4": 1.14, "m5": 1.0, "m6": 1.04, "m7": 1.14, "c1": 1.14, "c2": 1.14, "c3": 1.14, "w1": 1.14, "w2": 1.0, "w3": 1.14, "w4": 1.14, "w5": 1.14, "w6": 1.14, "w7": 1.14, "w7b": 1.14, "w8": 1.14, "w9": 1.14, "w10": 1.38, "w11": 1.04, "w12": 1.14, "n1": 1.35, "l1": 1.0, "l2": 0.74, "l3": 1.0, "l4": 0.74, "l5": 0.74, "l6": 0.74, "l7": 1.0, "l8": 0.74, "l9": 0.74, "l10": 1.0, "l11": 0.74, "l12": 1.0, "v1": 1.0, "v2": 1.22, "v3": 1.0, "v4": 1.22, "v5": 1.0, "v6": 1.22, "v7": 1.22, "v8": 1.0, "v9": 1.22, "v10": 1.0, "v11": 1.22, "r0": 1.22, "r1": 1.22, "r2": 1.22, "r3": 1.22, "r4": 1.22, "r5": 1.22, "r6": 1.0, "r7": 1.22, "r8": 1.0, "r9": 1.22, "a1": 1.0, "a2": 1.22, "a3": 1.0, "a4": 1.22, "a5": 1.22, "a6": 0.9, "b1": 1.08, "b2": 1.08, "b3": 1.08, "b4": 1.08, "b5": 1.08, "b6": 1.0, "d1": 0.9, "d2": 1.0, "d3": 1.0, "d4": 0.9, "e1": 0.9, "e2": 0.9, "e3": 0.9, "e4": 0.9, "f1": 1.22, "f2": 1.22, "f3": 1.0, "f4": 1.0, "p1": 1.0, "p2": 1.0, "p3": 1.14, "p4": 1.14, "p5": 1.14, "p6": 1.0, "p7": 0.84, "p8": 1.04, "p9": 0.84, "p10": 0.92, "q1": 1.0, "q2": 1.22, "q3": 1.0, "q4": 1.22, "q5": 1.0, "q6": 1.0, "q7": 1.0, "x1": 1.22, "x2": 1.0, "x3": 1.0, "x4": 1.22, "x5": 1.0, "y1": 1.75, "y2": 1.0, "y3": 1.75, "y4": 1.0, "u1": 0.9, "u2": 1.08, "u3": 1.45, "u4": 0.8, "u5": 1.12, "o0": 1.0, "o1": 0.84, "o2": 1.0, "o3": 0.84, "o4": 1.0, "o5": 1.5, "o6": 1.0, "o7": 1.5, "o8": 1.0, "o9": 1.22};
 
 </script>
 <script>
@@ -293,7 +293,7 @@ const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 &
 
 const G = {
   t: 0, cut: 0, skip: false, menu: true, chapter: null, stage: null, zoom: 1,
-  voice: false, music: true, shards: new Set(), facts: new Set(), mute: false
+  voice: true, music: true, shards: new Set(), facts: new Set(), mute: false
 };
 const CHAPTERS = {};      // имя → {stages, step, draw, key, begin}
 const ORDER = [];         // [глава, этап, название] по порядку сюжета
@@ -339,7 +339,7 @@ function startTalk(item) {
   if (sound) sound.pause();
   sound = null;
   if (G.voice && !G.mute && !G.skip) {
-    sound = new Audio(`audio2/${item.id}.wav`);
+    sound = new Audio(`flat-golos/${item.id}.wav`);
     sound.preservesPitch = false; sound.playbackRate = VOICES[item.id] || 1;
     const mine = sound; mine.onerror = () => { if (sound === mine) sound = null; };
     mine.play().catch(() => { if (sound === mine) sound = null; });
