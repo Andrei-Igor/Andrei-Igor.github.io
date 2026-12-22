@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Расчёт комнаты — Игорь Афанасьев</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="toolpage">
+<div class="tl"><h3 class="disp">Расчёт комнаты</h3><p>Площади и материалы для прямоугольной комнаты.</p>
+<div class="f2"><label>Длина, м<input id="rL" inputmode="decimal" value="5"></label><label>Ширина, м<input id="rW" inputmode="decimal" value="3,6"></label><label>Высота, м<input id="rH" inputmode="decimal" value="2,7"></label><label>Окна и двери, м²<input id="rO" inputmode="decimal" value="4"></label><label>Запас, %<input id="rZ" inputmode="decimal" value="10"></label><label>Краска, м² с литра<input id="rP" inputmode="decimal" value="10"></label></div>
+<div class="res rows" id="roomR"></div><a class="back" href="index.html" target="_top">Все разработки Игоря Афанасьева →</a></div>
+<script>
+var $=function(i){return document.getElementById(i)},num=function(s){return parseFloat(String(s).replace(',','.'))},f=function(v,d){return v.toLocaleString('ru-RU',{maximumFractionDigits:d})};
+var id=['rL','rW','rH','rO','rZ','rP'];
+function room(){var v=id.map(function(i){return num($(i).value)}),R=$('roomR');
+if(v.some(function(x){return!(x>=0)})||!(v[0]>0&&v[1]>0&&v[2]>0&&v[5]>0)){R.innerHTML='<span class="bad">Заполните все поля числами</span>';return}
+var fl=v[0]*v[1],p=2*(v[0]+v[1]),w=p*v[2]-v[3],k=1+v[4]/100;if(w<=0){R.innerHTML='<span class="bad">Проёмы больше площади стен, проверьте размеры</span>';return}
+R.innerHTML=[['Пол и потолок',f(fl,1)+' м²'],['Стены без проёмов',f(w,1)+' м²'],['Периметр',f(p,1)+' м'],['Напольное покрытие с запасом',f(fl*k,1)+' м²'],['Отделка стен с запасом',f(w*k,1)+' м²'],['Краска на стены, 2 слоя',f(Math.ceil(w*2/v[5]*10)/10,1)+' л']].map(function(r){return'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('')}
+id.forEach(function(i){$(i).oninput=room});room();
+</script>
+</body>
+</html>
