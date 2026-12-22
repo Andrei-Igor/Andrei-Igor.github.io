@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Салазки — играть в браузере</title><meta name="description" content="Зимнее озеро, самодельные салазки, гонки на фишки и костёр. Прямо в браузере.">
+
+<style>html,body{margin:0;height:100%;background:#141310;color:#f0ede4;font:17px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}#canvas{display:block;width:100%;height:100%;outline:0}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;background:linear-gradient(#141310aa,#141310ee),url(/sal-cover.jpg) center/cover #141310}
+h1{font:400 clamp(56px,12vw,120px)/1 Impact,"Arial Narrow",sans-serif;margin:0;text-transform:uppercase}#bar{width:min(420px,80vw);height:10px;border:1px solid #f0ede4}#bar i{display:block;height:100%;width:0;background:#ff5a1f}[hidden]{display:none!important}
+p{margin:0;max-width:34em}button{font:inherit;font-weight:700;background:#ff5a1f;color:#141310;border:0;padding:12px 26px;cursor:pointer}a{color:#ff8a5a}.k{color:#cfcabd;font-size:15px}</style></head>
+<body><canvas id="canvas" tabindex="0">Браузер не поддерживает canvas.</canvas>
+<div id="load"><h1>Салазки</h1><p id="msg"></p><div id="bar" hidden><i></i></div><button id="go" hidden>Играть</button>
+<p class="k">W идти, A D рулить, Пробел толчок в ритм, E действие, S тормоз, Shift плечом, Esc пауза</p><p class="k"><a href="/p.html?id=salazki">Страница игры и версия для Windows</a>, там картинка красивее</p></div>
+<script src="index.js"></script>
+<script>
+// Движок заранее собирает варианты шейдеров «со всеми лампами сразу», игре они не нужны, а собираются дольше всех. Облегчаем их.
+if (window.WebGL2RenderingContext) {
+  const P = WebGL2RenderingContext.prototype, orig = P.shaderSource;
+  P.shaderSource = function (s, q) {
+    if (/#define BASE_PASS/.test(q) && !/#define DISABLE_LIGHTMAP/.test(q))
+      q = q.replace('\n', '\n#define DISABLE_LIGHTMAP\n#define DISABLE_LIGHT_DIRECTIONAL\n#define DISABLE_LIGHT_OMNI\n#define DISABLE_LIGHT_SPOT\n#define DISABLE_LIGHT_AREA\n');
+    return orig.call(this, s, q);
+  };
+  // Движок каждый кадр спрашивает у видеокарты две вещи, которые и так известны; ответ ждать долго. Отвечаем сами.
+  const gp = P.getParameter, en = P.enable, di = P.disable, bf = P.bindFramebuffer;
+  P.enable = function (k) { if (k === 3089) this._sc = true; return en.call(this, k); };
+  P.disable = function (k) { if (k === 3089) this._sc = false; return di.call(this, k); };
+  P.bindFramebuffer = function (t, f) { if (t !== 36008) this._df = f; return bf.call(this, t, f); };
+  P.getParameter = function (k) {
+    if (k === 3089) return !!this._sc;
+    if (k === 36006) return this._df || null;
+    return gp.call(this, k);
+  };
+}
+const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":47404656,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
+const $ = s => document.querySelector(s), msg = t => { $('#msg').textContent = t; };
+const bot = new URLSearchParams(location.search).get('bot');
+C.args = ['--'];
+if (bot && /^bot[a-z0-9]*$/.test(bot)) C.args.push(bot);   // проверяющий игрок, сохранения не трогает
+// Встроенная видеокарта: сразу лёгкая картинка без теней.
+try {
+  const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = g.getExtension('WEBGL_debug_renderer_info');
+  const n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);
+  if (/Intel(?!.*Arc)|SwiftShader|Basic Render|llvmpipe|Vega|Radeon\(TM\) Graphics|Radeon Graphics/i.test(n)) C.args.push('weak');
+  g.getExtension('WEBGL_lose_context').loseContext();
+} catch (e) {}
+const gc = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (k, a) { return gc.call(this, k, a && { ...a, powerPreference: 'high-performance' }); };
+const fail = e => {
+  console.error('СБОЙ', e); $('#load').hidden = false; $('#bar').hidden = true;
+  msg('Не запустилось в этом браузере. Попробуйте свежий Chrome или Edge на компьютере либо скачайте версию для Windows.');
+};
+const start = () => {
+  $('#go').hidden = true; $('#bar').hidden = false; msg('Загружаю озеро…');
+  new Engine(C).startGame({ onProgress: (a, b) => {
+    $('#bar i').style.width = (b > 0 ? a / b * 100 : 0) + '%';
+    if (b > 0 && a >= b) msg('Замораживаю озеро, ещё немного…');
+  } }).then(() => { $('#load').hidden = true; $('#canvas').focus(); }, fail);
+};
+const miss = Engine.getMissingFeatures({ threads: T });
+if (miss.length) fail(miss.join('; '));
+else if (matchMedia('(hover:none) and (pointer:coarse)').matches) msg('Игра управляется с клавиатуры, на телефоне в неё не поиграть. Откройте эту страницу на компьютере.');
+else {
+  msg('Около 80 МБ при первом запуске. Нужны компьютер и клавиатура.');
+  $('#go').hidden = false; $('#go').onclick = start; if (bot) start();
+}
+</script></body></html>
+
