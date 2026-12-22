@@ -16,6 +16,13 @@
   body.insertAdjacentHTML("beforeend", '<footer><div class="wrap"><span>© ' + new Date().getFullYear() + " " + esc(S.me.name) + '</span><a href="' + S.me.telegram + '">Telegram</a></div></footer>');
   var main = document.getElementById("main");
 
+  var isDev = function (it) { return it.status === "dev" || it.status === "soon"; };
+  var share = function (path, title) { return "https://t.me/share/url?url=" + encodeURIComponent(S.me.url + path) + "&text=" + encodeURIComponent(title); };
+  var join = '<a class="btn main" href="' + S.me.telegram + '">Следить за новинками</a><a class="btn" href="' + S.me.order + '">Заказать под себя</a>';
+
+  /* счётчик посещений: включается, когда в data.js вписан код */
+  if (S.me.counter) { var gc = document.createElement("script"); gc.async = true; gc.src = "//gc.zgo.at/count.js"; gc.dataset.goatcounter = "https://" + S.me.counter + ".goatcounter.com/count"; body.appendChild(gc); }
+
   /* ---------- карточка в сетке ---------- */
   function card(it) {
     var s = sec(it.section), dev = it.status === "dev" || it.status === "soon";
@@ -29,13 +36,14 @@
   function catalog(list, chips, key) {
     var id = "c" + Math.random().toString(36).slice(2, 7), state = { f: "", q: "" };
     var html = '<div class="cat" id="' + id + '"><div class="bar"><div class="chips">' +
-      [['', "Все", list.length]].concat(chips).map(function (c) { return '<button data-f="' + esc(c[0]) + '"' + (c[0] === "" ? ' class="on"' : "") + (c[2] ? "" : " disabled") + ">" + esc(c[1]) + " <i>" + c[2] + "</i></button>"; }).join("") +
+      [['', "Все", list.length]].concat(chips).filter(function (c) { return c[2]; }).map(function (c) { return '<button data-f="' + esc(c[0]) + '"' + (c[0] === "" ? ' class="on"' : "") + (c[2] ? "" : " disabled") + ">" + esc(c[1]) + " <i>" + c[2] + "</i></button>"; }).join("") +
       '</div><input type="search" placeholder="Поиск" aria-label="Поиск по разработкам"></div><div class="grid2"></div><p class="none" hidden>Ничего не нашлось. Напишите, что ищете, в Telegram.</p></div>';
     setTimeout(function () {
       var root = document.getElementById(id), grid = root.querySelector(".grid2");
       function draw() {
         var q = stem(state.q), out = list.filter(function (it) { return (!state.f || key(it, state.f)) && (!q || norm([it.title, it.short, (it.tags || []).join(" "), it.stage || ""].join(" ")).indexOf(q) >= 0); });
-        grid.innerHTML = out.map(card).join(""); root.querySelector(".none").hidden = out.length > 0;
+        var done = out.filter(function (i) { return !isDev(i); }), wip = out.filter(isDev);
+        grid.innerHTML = done.map(card).join("") + (wip.length ? '<div class="wip"><div class="tag">// ещё в работе</div>' + wip.map(function (i) { return '<a href="p.html?id=' + esc(i.id) + '"><b>' + esc(i.title) + "</b><span>" + esc(i.short) + "</span></a>"; }).join("") + "</div>" : ""); root.querySelector(".none").hidden = out.length > 0;
       }
       root.querySelectorAll(".chips button").forEach(function (b) { b.onclick = function () { state.f = b.dataset.f; root.querySelectorAll(".chips button").forEach(function (x) { x.classList.toggle("on", x === b); }); draw(); }; });
       root.querySelector("input").oninput = function () { state.q = this.value; draw(); };
@@ -44,15 +52,15 @@
     return html;
   }
 
-  var contact = function (title, text) { return '<div class="contact"><div class="wrap"><h2 class="disp">' + esc(title) + '</h2><a class="big" href="' + S.me.telegram + '">Написать в Telegram →</a><p>' + esc(text) + "</p></div></div>"; };
+  var contact = function (title, text) { return '<div class="contact"><div class="wrap"><h2 class="disp">' + esc(title) + '</h2><a class="big" href="' + S.me.order + '">Написать в Telegram →</a><p>' + esc(text) + '</p><p><a href="' + S.me.telegram + '">Канал с новинками</a> · <a href="' + share("", S.me.name) + '">Показать другу</a></p></div></div>'; };
   var all = S.items.slice().sort(byDate);
 
   /* ---------- главная ---------- */
   if (page === "home") {
     var fresh = all.filter(function (i) { return i.status !== "dev" && i.status !== "soon"; }).slice(0, 4);
     main.innerHTML = '<div class="wrap hero2"><h1 class="disp">' + esc(S.me.name).replace(" ", '<br><span class="l2">') + "</span></h1>" +
-      '<p class="line">' + esc(S.me.line) + "</p>" + S.me.about.map(function (p) { return '<p class="lead">' + esc(p) + "</p>"; }).join("") +
-      '<div class="secs">' + S.sections.map(function (s) { var n = S.items.filter(function (i) { return inSec(i, s.id); }).length; return '<a href="' + s.page + '"><b>' + esc(s.title) + "</b><i>" + n + "</i></a>"; }).join("") + "</div></div>" +
+      '<p class="line">' + esc(S.me.line) + "</p>" + S.me.about.map(function (p) { return '<p class="lead">' + esc(p) + "</p>"; }).join("") + '<div class="cta">' + join + "</div>" +
+      '<div class="secs">' + S.sections.map(function (s) { var n = S.items.filter(function (i) { return inSec(i, s.id); }).length; return '<a href="' + s.page + '"><b>' + esc(s.title) + "</b>" + (n ? "<i>" + n + "</i>" : "") + "</a>"; }).join("") + "</div></div>" +
       '<section><div class="wrap"><div class="tag">// все разработки, новые сверху</div>' + catalog(all, S.sections.map(function (s) { return [s.id, s.title, S.items.filter(function (i) { return inSec(i, s.id); }).length]; }), inSec) + "</div></section>" +
       '<section><div class="wrap"><div class="tag">// мысли</div><div class="log">' + S.posts.map(function (p) { return '<div class="entry"><div class="d">' + date(p.date) + "</div><div><p>" + esc(p.text) + "</p>" + (p.href ? '<a class="more" href="' + esc(p.href) + '">' + esc(p.link || "Открыть") + " →</a>" : "") + "</div></div>"; }).join("") + "</div></div></section>" +
       contact("Есть задача?", "Опишите её. Подскажу готовое или скажу, можно ли такое сделать.");
@@ -81,8 +89,9 @@
     if (it.price) facts.push(["Цена", esc(it.price)]);
     facts.push(["Обновлено", date(it.date)]);
     (it.facts || []).forEach(function (f) { facts.push([esc(f[0]), esc(f[1])]); });
-    var acts = (it.actions || []).map(function (a, i) { return a.file ? '<button class="btn' + (a.main ? " main" : "") + '" data-file="' + i + '">' + esc(a.label) + "</button>" : '<a class="btn' + (a.main ? " main" : "") + '" href="' + esc(a.href) + '">' + esc(a.label) + "</a>"; }).join("");
+    var acts = (it.actions || []).map(function (a, i) { return '<a class="btn' + (a.main ? " main" : "") + '" href="' + esc(a.href) + '"' + (a.download ? ' download="' + esc(a.download) + '"' : "") + ">" + esc(a.label) + "</a>"; }).join("");
     if (!acts) acts = '<a class="btn main" href="' + S.me.telegram + '">' + (dev ? "Узнать о выходе" : "Спросить в Telegram") + "</a>";
+    acts += '<a class="btn" href="' + S.me.order + '">' + (dev ? "Мне это нужно" : "Заказать под себя") + '</a><a class="btn" id="share" href="' + share("s/" + it.id + ".html", it.title) + '">Поделиться</a>';
     var related = all.filter(function (i) { return i !== it && inSec(i, it.section); }).slice(0, 4);
     main.innerHTML = '<div class="wrap store"><div class="crumb"><a href="index.html">Главная</a> / <a href="' + s2.page + '">' + esc(s2.title) + "</a> / " + esc(it.title) + "</div>" +
       '<div class="gtitle">' + (it.icon ? '<img src="' + esc(it.icon) + '" alt="" width="84" height="84">' : "") + '<h1 class="disp">' + esc(it.title) + "</h1></div>" +
@@ -96,8 +105,6 @@
       contact("Есть вопрос?", "Напишите, что получилось, что нет и чего не хватает. Это попадёт в следующую версию.");
 
     // галерея: картинка, видео из частей, встроенный инструмент
-    var urls = {};
-    function b64(parts) { return Promise.all(parts.map(function (p) { return fetch(p).then(function (r) { if (!r.ok) throw 0; return r.text(); }); })).then(function (t) { var s = atob(t.join("").replace(/\s+/g, "")), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }); }
     function show(i, play) {
       var m = media[i], v = document.getElementById("view"); if (!v) return;
       document.getElementById("cpt").textContent = m.title || "";
@@ -105,21 +112,12 @@
       if (m.img) v.innerHTML = '<img src="' + esc(m.img) + '" alt="' + esc(m.title || "") + '">';
       else if (m.embed) v.innerHTML = '<iframe src="' + esc(m.embed) + '" title="' + esc(m.title || it.title) + '" loading="lazy"></iframe>';
       else if (m.video) {
-        if (urls[i]) { v.innerHTML = '<video src="' + urls[i] + '" controls autoplay playsinline></video>'; return; }
-        if (!play) { v.innerHTML = '<button class="play"><img src="' + esc(m.poster || "") + '" alt=""><i>▶</i><span>' + esc(m.title || "Видео") + "</span></button>"; v.firstChild.onclick = function () { show(i, true); }; return; }
-        v.innerHTML = '<div class="wait">Загружаю видео…</div>';
-        b64(m.video).then(function (a) { urls[i] = URL.createObjectURL(new Blob([a], { type: "video/mp4" })); if (document.querySelector(".th.on") === null || +document.querySelector(".th.on").dataset.i === i) show(i, true); })
-          .catch(function () { v.innerHTML = '<div class="wait">Видео не загрузилось. Обновите страницу.</div>'; });
+        v.innerHTML = '<video src="' + esc(m.video) + '" poster="' + esc(m.poster || "") + '" controls playsinline preload="none"' + (play ? " autoplay" : "") + "></video>";
       }
       v.classList.toggle("tall", !!m.embed);
     }
     if (media.length) { show(0); document.querySelectorAll(".th").forEach(function (b) { b.onclick = function () { show(+b.dataset.i, true); }; }); }
-    document.querySelectorAll("[data-file]").forEach(function (b) {
-      b.onclick = function () {
-        var a = it.actions[+b.dataset.file], t = b.textContent; b.textContent = "Готовлю…"; b.disabled = true;
-        b64([a.file]).then(function (bytes) { var l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([bytes], { type: a.mime || "application/octet-stream" })); l.download = a.name; document.body.appendChild(l); l.click(); l.remove(); b.textContent = t; b.disabled = false; })
-          .catch(function () { b.textContent = "Не скачалось, попробуйте ещё раз"; b.disabled = false; });
-      };
-    });
+    var sh = document.getElementById("share");
+    if (sh && navigator.share) sh.onclick = function (e) { e.preventDefault(); navigator.share({ title: it.title, text: it.short, url: S.me.url + "s/" + it.id + ".html" }).catch(function () {}); };
   }
 })();
