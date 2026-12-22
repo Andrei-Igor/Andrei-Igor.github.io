@@ -4,12 +4,15 @@
 window.SITE = {
   me: {
     name: "Игорь Афанасьев",
-    line: "Геолог. Делаю игры и программы: для работы, для стройки и просто из интереса.",
+    line: "Придумываю и делаю решения: игры, инструменты для работы, AutoCAD, стройки и ремонта. Нашлось нужное — берите.",
     about: [
-      "Я работаю геологом. Когда задача повторяется, делаю под неё программу. Когда интересно, делаю игру.",
-      "Всё, что получилось, выкладываю сюда. Что-то бесплатно, что-то позже будет по подписке. Если пригодится, берите."
+      "Я работаю геологом, но занимаюсь разным. Сталкиваюсь с задачей или идеей и довожу её до вещи, которой можно пользоваться.",
+      "Здесь всё, что получилось, и то, что ещё в работе. Что-то бесплатно, что-то позже будет по подписке. Нужно что-то своё, напишите."
     ],
-    telegram: "https://t.me/igor_sdelal"
+    telegram: "https://t.me/igor_sdelal",
+    order: "https://t.me/igor_sdelal?direct",
+    url: "https://andrei-igor.github.io/",
+    counter: "" /* код GoatCounter, когда будет */
   },
 
   sections: [
@@ -28,12 +31,12 @@ window.SITE = {
     {
       id: "flatlandiya", title: "Вверх, а не на север", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-22",
       short: "Квадрат из плоского мира узнаёт, что у мира есть ещё одна сторона. Приключение с головоломками, две главы.",
-      icon: "flat-icon.svg", cover: "flat-cover.svg",
+      icon: "flat-icon.png", cover: "flat-cover.jpg",
       media: [
-        { video: ["treiler-1.txt", "treiler-2.txt", "treiler-3.txt", "treiler-4.txt"], poster: "flat-cover.svg", title: "Трейлер" },
-        { img: "flat-1.svg", title: "Рынок" }, { img: "flat-2.svg", title: "Сон о Прямой" }, { img: "flat-3.svg", title: "Мастерская цвета" },
-        { img: "flat-4.svg", title: "Сквозь Плоскость" }, { img: "flat-5.svg", title: "Первый взгляд сверху" }, { img: "flat-6.svg", title: "Мир объёма" },
-        { img: "flat-7.svg", title: "Куб-строитель" }, { img: "flat-8.svg", title: "Полёт" }, { img: "flat-9.svg", title: "Перешагнуть стены" }, { img: "flat-10.svg", title: "Точка" }
+        { video: "treiler.mp4", poster: "flat-cover.jpg", title: "Трейлер" },
+        { img: "flat-1.jpg", title: "Рынок" }, { img: "flat-2.jpg", title: "Сон о Прямой" }, { img: "flat-3.jpg", title: "Мастерская цвета" },
+        { img: "flat-4.jpg", title: "Сквозь Плоскость" }, { img: "flat-5.jpg", title: "Первый взгляд сверху" }, { img: "flat-6.jpg", title: "Мир объёма" },
+        { img: "flat-7.jpg", title: "Куб-строитель" }, { img: "flat-8.jpg", title: "Полёт" }, { img: "flat-9.jpg", title: "Перешагнуть стены" }, { img: "flat-10.jpg", title: "Точка" }
       ],
       actions: [{ label: "Играть", href: "flatlandiya.html", main: true }],
       about: [
@@ -48,7 +51,7 @@ window.SITE = {
     {
       id: "skolko-listov", title: "Раскрой панелей", section: "dom", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-20",
       short: "Сколько листов стеновых панелей нужно на стену с окнами и дверями. Чертёж раскладки, раскрой, клей и отходы.",
-      cover: "dom-5.svg",
+      cover: "c-skolko-listov.jpg",
       media: [{ embed: "https://andrei-igor.github.io/skolko-listov/", title: "Калькулятор" }],
       actions: [{ label: "Открыть", href: "https://andrei-igor.github.io/skolko-listov/", main: true }, { label: "В Telegram", href: "https://t.me/skolko_listov_bot" }, { label: "Видео", href: "https://youtube.com/shorts/b97YF-0aT-0" }],
       about: ["Вводите размеры стены, окон и дверей. Программа сравнивает раскладку от левого края, от правого и от центра и показывает лучшую.", "На одной стене раскладка сократила закупку на четыре листа, это около 46 тысяч рублей."],
@@ -58,6 +61,7 @@ window.SITE = {
     {
       id: "komnata", title: "Расчёт комнаты", section: "dom", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "Площадь пола и стен, периметр, напольное покрытие и краска с запасом.",
+      cover: "c-komnata.jpg",
       media: [{ embed: "komnata.html", title: "Расчёт" }],
       actions: [{ label: "Открыть", href: "komnata.html", main: true }],
       about: ["Для прямоугольной комнаты: длина, ширина, высота и площадь окон и дверей. Запас и расход краски задаются."],
@@ -66,21 +70,23 @@ window.SITE = {
     {
       id: "list-zamera", title: "Лист замера комнаты", section: "dom", type: "file", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "PDF на одну страницу A4: стены, проёмы, розетки и сетка для плана. Распечатать и взять на объект.",
-      actions: [{ label: "Скачать PDF", file: "list-zamera.txt", name: "list-zamera.pdf", mime: "application/pdf", main: true }],
+      cover: "c-list-zamera.jpg",
+      actions: [{ label: "Скачать PDF", href: "list-zamera.pdf", download: "list-zamera.pdf", main: true }],
       about: ["Длину и высоту каждой стены записывайте в двух местах: углы редко бывают прямыми."],
       tags: ["PDF", "Замер"]
     },
     {
       id: "interer", title: "Проект интерьера с панелями", section: "dom", type: "project", status: "ready", price: "", date: "2026-12-18",
       short: "Визуализация кухни и гостиной: панели, рейки и мрамор по реальным размерам помещения.",
-      cover: "dom-1.svg",
-      media: [{ img: "dom-1.svg", title: "Кухня" }, { img: "dom-2.svg", title: "Гостиная, день" }, { img: "dom-3.svg", title: "Зона дивана" }, { img: "dom-4.svg", title: "Гостиная, вечер" }, { img: "dom-5.svg", title: "Материалы крупно" }],
+      cover: "dom-1.jpg",
+      media: [{ img: "dom-1.jpg", title: "Кухня" }, { img: "dom-2.jpg", title: "Гостиная, день" }, { img: "dom-3.jpg", title: "Зона дивана" }, { img: "dom-4.jpg", title: "Гостиная, вечер" }, { img: "dom-5.jpg", title: "Материалы крупно" }],
       about: ["Сначала модель и раскладка листов, потом покупка. Из этого проекта вырос калькулятор раскроя."],
       tags: ["3D", "Интерьер"]
     },
     {
       id: "srednee", title: "Среднее по интервалам", section: "geologiya", stage: "Эксплуатационная геология", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "Средневзвешенное содержание по длинам проб. Можно вставить два столбца из Excel и скачать результат.",
+      cover: "c-srednee.jpg",
       media: [{ embed: "srednee.html", title: "Расчёт" }],
       actions: [{ label: "Открыть", href: "srednee.html", main: true }],
       about: ["Сумма произведений длины на содержание, делённая на сумму длин. Данные не покидают браузер."],
@@ -89,6 +95,7 @@ window.SITE = {
     {
       id: "blok", title: "Руда и металл в блоке", section: "geologiya", stage: "Запасы и кондиции", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "Масса руды и металла по площади, мощности, плотности и содержанию.",
+      cover: "c-blok.jpg",
       media: [{ embed: "blok.html", title: "Расчёт" }],
       actions: [{ label: "Открыть", href: "blok.html", main: true }],
       about: ["Справочный расчёт. Он не заменяет подсчёт запасов."],
