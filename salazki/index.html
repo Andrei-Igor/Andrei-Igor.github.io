@@ -30,6 +30,25 @@ if (window.WebGL2RenderingContext) {
     return gp.call(this, k);
   };
 }
+// Большие файлы лежат на сайте сжатыми кусками (tools\webparts.ps1), здесь склеиваются на лету.
+const PARTS = { 'index.pck': { n: 5, v: 'd815d484' }, 'index.wasm': { n: 2, v: '2d0edd56' } };
+if (PARTS) {
+  const real = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    const name = String(u && u.url || u).split('?')[0].split('/').pop(), p = PARTS[name];
+    if (!p) return real(u, o);
+    const get = async i => {
+      for (let n = 0; ; n++) try {
+        const r = await real(`${name}.gz.${i}?v=${p.v}`);
+        if (!r.ok) throw new Error(`${name}.gz.${i}: ${r.status}`);
+        return new Uint8Array(await r.arrayBuffer());
+      } catch (e) { if (n > 2) throw e; await new Promise(k => setTimeout(k, 1000)); }
+    };
+    let i = 0;
+    const src = new ReadableStream({ async pull(c) { if (i < p.n) c.enqueue(await get(i++)); else c.close(); } }, { highWaterMark: 1 });
+    return Promise.resolve(new Response(src.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+  };
+}
 const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":47404656,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
 const $ = s => document.querySelector(s), msg = t => { $('#msg').textContent = t; };
 const bot = new URLSearchParams(location.search).get('bot');
@@ -59,7 +78,7 @@ const miss = Engine.getMissingFeatures({ threads: T });
 if (miss.length) fail(miss.join('; '));
 else if (matchMedia('(hover:none) and (pointer:coarse)').matches) msg('Игра управляется с клавиатуры, на телефоне в неё не поиграть. Откройте эту страницу на компьютере.');
 else {
-  msg('Около 80 МБ при первом запуске. Нужны компьютер и клавиатура.');
+  msg('Около 49 МБ при первом запуске. Нужны компьютер и клавиатура.');
   $('#go').hidden = false; $('#go').onclick = start; if (bot) start();
 }
 </script></body></html>
