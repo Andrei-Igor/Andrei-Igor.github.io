@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Среднее по интервалам — Игорь Афанасьев</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="toolpage">
+<div class="tl"><h3 class="disp">Среднее по интервалам</h3><p>Средневзвешенное содержание: сумма (длина × содержание) ÷ сумма длин. Можно вставить два столбца из Excel.</p>
+<label>Длина, м и содержание, г/т, по одной пробе в строке<textarea id="smp" rows="7" spellcheck="false">1,0  2,4
+0,8  5,1
+1,2  1,6</textarea></label>
+<div class="res" id="smpR"></div><button class="btn" id="smpD">Скачать CSV</button><p class="fine">Числа приведены для примера. Данные не покидают браузер.</p><a class="back" href="index.html" target="_top">Все разработки Игоря Афанасьева →</a></div>
+<script>
+var $=function(i){return document.getElementById(i)},num=function(s){return parseFloat(String(s).replace(',','.'))},f=function(v,d){return v.toLocaleString('ru-RU',{maximumFractionDigits:d})};
+var rows=[];
+function smp(){rows=[];var bad=0,L=0,M=0;$('smp').value.split('\n').forEach(function(s){s=s.trim();if(!s)return;var p=s.split(/[\s;]+/),a=num(p[0]),b=num(p[1]);if(p.length!==2||!(a>0)||!(b>=0)){bad++;return}rows.push([a,b]);L+=a;M+=a*b});
+$('smpR').innerHTML=(L?'<b>'+f(M/L,2)+' г/т</b><span>на '+f(L,2)+' м, проб: '+rows.length+'</span>':'<span>Введите хотя бы одну пробу</span>')+(bad?'<span class="bad">Не разобрано строк: '+bad+', в расчёт не вошли</span>':'');$('smpD').disabled=!L}
+$('smp').oninput=smp;smp();
+$('smpD').onclick=function(){var L=0,M=0,t='Длина, м;Содержание, г/т\r\n';rows.forEach(function(r){L+=r[0];M+=r[0]*r[1];t+=String(r[0]).replace('.',',')+';'+String(r[1]).replace('.',',')+'\r\n'});t+='Итого '+L.toFixed(2).replace('.',',')+';'+(M/L).toFixed(2).replace('.',',')+'\r\n';
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='srednee_po_intervalam.csv';document.body.appendChild(a);a.click();a.remove()};
+</script>
+</body>
+</html>
