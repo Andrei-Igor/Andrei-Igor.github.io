@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#141310">
 <title>Салазки — играть в браузере</title><meta name="description" content="Зимнее озеро, самодельные салазки, гонки на фишки и костёр. Прямо в браузере.">
 
-<style>html,body{margin:0;height:100%;background:#141310;color:#f0ede4;font:17px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}#canvas{display:block;width:100%;height:100%;outline:0}
+<style>html,body{margin:0;height:100%;background:#141310;color:#f0ede4;font:17px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#canvas{touch-action:none;display:block;width:100%;height:100%;outline:0}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;background:linear-gradient(#141310aa,#141310ee),url(/sal-cover.jpg) center/cover #141310}
 h1{font:400 clamp(56px,12vw,120px)/1 Impact,"Arial Narrow",sans-serif;margin:0;text-transform:uppercase}#bar{width:min(420px,80vw);height:10px;border:1px solid #f0ede4}#bar i{display:block;height:100%;width:0;background:#ff5a1f}[hidden]{display:none!important}
-p{margin:0;max-width:34em}button{font:inherit;font-weight:700;background:#ff5a1f;color:#141310;border:0;padding:12px 26px;cursor:pointer}a{color:#ff8a5a}.k{color:#cfcabd;font-size:15px}</style></head>
+p{margin:0;max-width:34em}button{font:inherit;font-weight:700;background:#ff5a1f;color:#141310;border:0;padding:12px 26px;cursor:pointer}a{color:#ff8a5a}.k{color:#cfcabd;font-size:15px}@media(max-height:480px){#load{gap:8px;padding:10px 24px}h1{font-size:56px}button{padding:10px 44px}}</style></head>
 <body><canvas id="canvas" tabindex="0">Браузер не поддерживает canvas.</canvas>
 <div id="load"><h1>Салазки</h1><p id="msg"></p><div id="bar" hidden><i></i></div><button id="go" hidden>Играть</button>
-<p class="k">W идти, A D рулить, Пробел толчок в ритм, E действие, S тормоз, Shift плечом, Esc пауза</p><p class="k"><a href="/p.html?id=salazki">Страница игры и версия для Windows</a>, там картинка красивее</p></div>
+<p class="k" id="how">W идти, A D рулить, Пробел толчок в ритм, E действие, S тормоз, Shift плечом, Esc пауза</p><p class="k"><a href="/p.html?id=salazki">Страница игры и версия для Windows</a></p></div>
 <script src="index.js"></script>
 <script>
 // Движок заранее собирает варианты шейдеров «со всеми лампами сразу», игре они не нужны, а собираются дольше всех. Облегчаем их.
@@ -31,7 +31,7 @@ if (window.WebGL2RenderingContext) {
   };
 }
 // Большие файлы лежат на сайте сжатыми кусками (tools\webparts.ps1), здесь склеиваются на лету.
-const PARTS = { 'index.pck': { n: 5, v: 'd815d484' }, 'index.wasm': { n: 2, v: '2d0edd56' } };
+const PARTS = { 'index.pck': { n: 5, v: '53f147ea' }, 'index.wasm': { n: 2, v: '2d0edd56' } };
 if (PARTS) {
   const real = window.fetch.bind(window);
   window.fetch = (u, o) => {
@@ -49,25 +49,44 @@ if (PARTS) {
     return Promise.resolve(new Response(src.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
   };
 }
-const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":47404656,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
+const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":47418892,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
 const $ = s => document.querySelector(s), msg = t => { $('#msg').textContent = t; };
 const bot = new URLSearchParams(location.search).get('bot');
 C.args = ['--'];
+// Телефон или планшет: основной указатель — палец.
+const phone = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 0;
+const root = document.documentElement, full = root.requestFullscreen || root.webkitRequestFullscreen;
+if (phone) {
+  C.args.push('touch'); if (bot) C.args.push('fingers'); if (!full) C.args.push('nofs');
+  $('#how').textContent = 'Слева круг: рулить. Справа «Толчок»: жми в ритм, когда кнопка загорится. Держи телефон лёжа, так видно больше.';
+}
+// Свернули игру: звук замолкает, вернулись: играет снова.
+const AC = window.AudioContext || window.webkitAudioContext, acs = [];
+if (AC) {
+  const W = class extends AC { constructor(...a) { super(...a); acs.push(this); } };
+  window.AudioContext = W; if (window.webkitAudioContext) window.webkitAudioContext = W;
+  const wake = () => { if (!document.hidden) for (const c of acs) if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) acs.forEach(c => c.suspend().catch(() => {})); else wake(); });
+  addEventListener('pointerup', wake, true); addEventListener('touchend', wake, true);
+}
 if (bot && /^bot[a-z0-9]*$/.test(bot)) C.args.push(bot);   // проверяющий игрок, сохранения не трогает
 // Встроенная видеокарта: сразу лёгкая картинка без теней.
 try {
   const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = g.getExtension('WEBGL_debug_renderer_info');
   const n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);
-  if (/Intel(?!.*Arc)|SwiftShader|Basic Render|llvmpipe|Vega|Radeon\(TM\) Graphics|Radeon Graphics/i.test(n)) C.args.push('weak');
+  if (/Intel(?!.*Arc)|SwiftShader|Basic Render|llvmpipe|Vega|Mali-(T\d|4\d\d|G[35]\d\b)|Adreno[^\d]*[3-5]\d\d|PowerVR|Radeon\(TM\) Graphics|Radeon Graphics/i.test(n)) C.args.push('weak');
   g.getExtension('WEBGL_lose_context').loseContext();
 } catch (e) {}
 const gc = HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext = function (k, a) { return gc.call(this, k, a && { ...a, powerPreference: 'high-performance' }); };
 const fail = e => {
   console.error('СБОЙ', e); $('#load').hidden = false; $('#bar').hidden = true;
-  msg('Не запустилось в этом браузере. Попробуйте свежий Chrome или Edge на компьютере либо скачайте версию для Windows.');
+  msg(phone ? 'Не запустилось в этом браузере. Обновите его или откройте страницу в Chrome (на айфоне в Safari).' : 'Не запустилось в этом браузере. Попробуйте свежий Chrome или Edge либо скачайте версию для Windows.');
 };
-const start = () => {
+const start = async () => {
+  if (phone && full && !bot) {   // во весь экран и лёжа, где телефон это умеет
+    try { await full.call(root, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {}
+  }
   $('#go').hidden = true; $('#bar').hidden = false; msg('Загружаю озеро…');
   new Engine(C).startGame({ onProgress: (a, b) => {
     $('#bar i').style.width = (b > 0 ? a / b * 100 : 0) + '%';
@@ -76,9 +95,8 @@ const start = () => {
 };
 const miss = Engine.getMissingFeatures({ threads: T });
 if (miss.length) fail(miss.join('; '));
-else if (matchMedia('(hover:none) and (pointer:coarse)').matches) msg('Игра управляется с клавиатуры, на телефоне в неё не поиграть. Откройте эту страницу на компьютере.');
 else {
-  msg('Около 49 МБ при первом запуске. Нужны компьютер и клавиатура.');
+  msg(phone ? 'При первом запуске скачается около 49 МБ, лучше через Wi-Fi.' : 'Около 49 МБ при первом запуске.');
   $('#go').hidden = false; $('#go').onclick = start; if (bot) start();
 }
 </script></body></html>
