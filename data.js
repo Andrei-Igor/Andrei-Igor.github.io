@@ -53,7 +53,7 @@ window.SITE = {
         { video: "salazki-treiler.mp4", poster: "sal-cover.jpg", title: "Трейлер" }, { img: "sal-cover.jpg", title: "У костра" }, { img: "sal-1.jpg", title: "Утро, выход на озеро" }, { img: "sal-2.jpg", title: "Васька провалился" }, { img: "sal-5.jpg", title: "Тянем Ваську вдвоём" }, { img: "sal-6.jpg", title: "Последний день каникул" }, { img: "sal-4.jpg", title: "Трамплин и торос" },
         { img: "sal-5.jpg", title: "Гонка на фишки" }, { img: "sal-6.jpg", title: "Паровозик" }, { img: "sal-7.jpg", title: "Закат" }, { img: "sal-8.jpg", title: "Ночь на льду" }
       ],
-      actions: [{ label: "Играть в браузере", href: "salazki/", main: true }, { label: "Скачать для Windows", href: "https://github.com/Andrei-Igor/Andrei-Igor.github.io/releases/download/salazki-0.8.3/salazki.zip" }],
+      actions: [{ label: "Играть в браузере", href: "salazki/", main: true }, { label: "Скачать для Windows", href: "https://github.com/Andrei-Igor/Andrei-Igor.github.io/releases/download/salazki-0.8.4/salazki.zip" }],
       about: [
         "Десять дней зимних каникул. Утром тащишь салазки к озеру, а там уже все: Толя, Кнопка, Гена, Валера и Васька, который ничего не боится.",
         "Едешь сидя и толкаешься двумя пиками. Попал в ритм, разогнался. Начал частить, встал. Дальше как пойдёт: вытащить Ваську из полыньи, перелететь торос, взять снежную крепость, поставить фишки против старших, доказать на заставе, что ты свой. А к вечеру позовёт мама.",
