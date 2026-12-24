@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#141310">
+<title>Войнушка — играть в браузере</title><meta name="description" content="Летний лес, палка в руке и слово «Чур!». Прямо в браузере.">
+
+<style>html,body{margin:0;height:100%;background:#141310;color:#f0ede4;font:17px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#canvas{touch-action:none;display:block;width:100%;height:100%;outline:0}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;background:linear-gradient(#141310aa,#141310ee),url(/voin-cover.jpg) center/cover #141310}
+h1{font:400 clamp(56px,12vw,120px)/1 Impact,"Arial Narrow",sans-serif;margin:0;text-transform:uppercase}#bar{width:min(420px,80vw);height:10px;border:1px solid #f0ede4}#bar i{display:block;height:100%;width:0;background:#ff5a1f}[hidden]{display:none!important}
+p{margin:0;max-width:34em}button{font:inherit;font-weight:700;background:#ff5a1f;color:#141310;border:0;padding:12px 26px;cursor:pointer}a{color:#ff8a5a}.k{color:#cfcabd;font-size:15px}@media(max-height:480px){#load{gap:8px;padding:10px 24px}h1{font-size:56px}button{padding:10px 44px}}</style></head>
+<body><canvas id="canvas" tabindex="0">Браузер не поддерживает canvas.</canvas>
+<div id="load"><h1>Войнушка</h1><p id="msg"></p><div id="bar" hidden><i></i></div><button id="go" hidden>Играть</button>
+<p class="k" id="how">W A S D идти, мышь смотреть и вертеть палку, E действие, F «Чур!», левая кнопка стрелять, Shift бегом, Esc пауза</p><p class="k"><a href="/p.html?id=voynushka">Страница игры и версия для Windows</a></p></div>
+<script src="index.js"></script>
+<script>
+// Движок заранее собирает варианты шейдеров «со всеми лампами сразу», игре они не нужны, а собираются дольше всех. Облегчаем их.
+if (window.WebGL2RenderingContext) {
+  const P = WebGL2RenderingContext.prototype, orig = P.shaderSource;
+  P.shaderSource = function (s, q) {
+    if (/#define BASE_PASS/.test(q) && !/#define DISABLE_LIGHTMAP/.test(q))
+      q = q.replace('\n', '\n#define DISABLE_LIGHTMAP\n#define DISABLE_LIGHT_DIRECTIONAL\n#define DISABLE_LIGHT_OMNI\n#define DISABLE_LIGHT_SPOT\n#define DISABLE_LIGHT_AREA\n');
+    return orig.call(this, s, q);
+  };
+  // Движок каждый кадр спрашивает у видеокарты две вещи, которые и так известны; ответ ждать долго. Отвечаем сами.
+  const gp = P.getParameter, en = P.enable, di = P.disable, bf = P.bindFramebuffer;
+  P.enable = function (k) { if (k === 3089) this._sc = true; return en.call(this, k); };
+  P.disable = function (k) { if (k === 3089) this._sc = false; return di.call(this, k); };
+  P.bindFramebuffer = function (t, f) { if (t !== 36008) this._df = f; return bf.call(this, t, f); };
+  P.getParameter = function (k) {
+    if (k === 3089) return !!this._sc;
+    if (k === 36006) return this._df || null;
+    return gp.call(this, k);
+  };
+}
+// Большие файлы лежат на сайте сжатыми кусками (tools\webparts.ps1), здесь склеиваются на лету.
+const PARTS = { 'index.pck': { n: 3, v: '3d3efef0' }, 'index.wasm': { n: 2, v: '2d0edd56' } };
+if (PARTS) {
+  const real = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    const name = String(u && u.url || u).split('?')[0].split('/').pop(), p = PARTS[name];
+    if (!p) return real(u, o);
+    const get = async i => {
+      for (let n = 0; ; n++) try {
+        const r = await real(`${name}.gz.${i}?v=${p.v}`);
+        if (!r.ok) throw new Error(`${name}.gz.${i}: ${r.status}`);
+        return new Uint8Array(await r.arrayBuffer());
+      } catch (e) { if (n > 2) throw e; await new Promise(k => setTimeout(k, 1000)); }
+    };
+    let i = 0;
+    const src = new ReadableStream({ async pull(c) { if (i < p.n) c.enqueue(await get(i++)); else c.close(); } }, { highWaterMark: 1 });
+    return Promise.resolve(new Response(src.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+  };
+}
+const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24971756,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
+const $ = s => document.querySelector(s), msg = t => { $('#msg').textContent = t; };
+const bot = new URLSearchParams(location.search).get('bot');
+C.args = ['--'];
+// Телефон или планшет: основной указатель — палец.
+const phone = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 0;
+const root = document.documentElement, full = root.requestFullscreen || root.webkitRequestFullscreen;
+if (phone) {
+  C.args.push('touch'); if (bot) C.args.push('fingers'); if (!full) C.args.push('nofs');
+  $('#how').textContent = 'Пока нужны клавиатура и мышь: откройте страницу на компьютере.';
+}
+// Свернули игру: звук замолкает, вернулись: играет снова.
+const AC = window.AudioContext || window.webkitAudioContext, acs = [];
+if (AC) {
+  const W = class extends AC { constructor(...a) { super(...a); acs.push(this); } };
+  window.AudioContext = W; if (window.webkitAudioContext) window.webkitAudioContext = W;
+  const wake = () => { if (!document.hidden) for (const c of acs) if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) acs.forEach(c => c.suspend().catch(() => {})); else wake(); });
+  addEventListener('pointerup', wake, true); addEventListener('touchend', wake, true);
+}
+if (bot && /^bot[a-z0-9]*$/.test(bot)) C.args.push(bot.slice(3));   // проверяющий игрок, сохранения не трогает
+// Встроенная видеокарта: сразу лёгкая картинка без теней.
+try {
+  const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = g.getExtension('WEBGL_debug_renderer_info');
+  const n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);
+  if (/Intel(?!.*Arc)|SwiftShader|Basic Render|llvmpipe|Vega|Mali-(T\d|4\d\d|G[35]\d\b)|Adreno[^\d]*[3-5]\d\d|PowerVR|Radeon\(TM\) Graphics|Radeon Graphics/i.test(n)) C.args.push('weak');
+  g.getExtension('WEBGL_lose_context').loseContext();
+} catch (e) {}
+const gc = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (k, a) { return gc.call(this, k, a && { ...a, powerPreference: 'high-performance' }); };
+const fail = e => {
+  console.error('СБОЙ', e); $('#load').hidden = false; $('#bar').hidden = true;
+  msg(phone ? 'Не запустилось в этом браузере. Обновите его или откройте страницу в Chrome (на айфоне в Safari).' : 'Не запустилось в этом браузере. Попробуйте свежий Chrome или Edge либо скачайте версию для Windows.');
+};
+const start = async () => {
+  if (phone && full && !bot) {   // во весь экран и лёжа, где телефон это умеет
+    try { await full.call(root, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {}
+  }
+  $('#go').hidden = true; $('#bar').hidden = false; msg('Просыпаюсь…');
+  new Engine(C).startGame({ onProgress: (a, b) => {
+    $('#bar i').style.width = (b > 0 ? a / b * 100 : 0) + '%';
+    if (b > 0 && a >= b) msg('Туман поднимается, ещё немного…');
+  } }).then(() => { $('#load').hidden = true; $('#canvas').focus(); }, fail);
+};
+const miss = Engine.getMissingFeatures({ threads: T });
+if (miss.length) fail(miss.join('; '));
+else {
+  msg(phone ? 'При первом запуске скачается около 32 МБ, лучше через Wi-Fi.' : 'Около 32 МБ при первом запуске.');
+  $('#go').hidden = false; $('#go').onclick = start; if (bot) start();
+}
+</script></body></html>
+
