@@ -72,7 +72,7 @@ window.SITE = {
         { video: "salazki-treiler.mp4", poster: "sal-cover.jpg", title: "Трейлер" }, { img: "sal-cover.jpg", title: "У костра" }, { img: "sal-1.jpg", title: "Утро, выход на озеро" }, { img: "sal-2.jpg", title: "Васька провалился" }, { img: "sal-5.jpg", title: "Тянем Ваську вдвоём" }, { img: "sal-6.jpg", title: "Последний день каникул" }, { img: "sal-4.jpg", title: "Трамплин и торос" },
         { img: "sal-9.jpg", title: "Кон: что перевернулось, то твоё" }, { img: "sal-10.jpg", title: "Альбом фишек" }, { img: "sal-7.jpg", title: "Закат" }, { img: "sal-8.jpg", title: "Ночь на льду" }
       ],
-      actions: [{ label: "Играть в браузере", href: "salazki/", main: true }, { label: "Скачать для Windows", href: "https://github.com/Andrei-Igor/Andrei-Igor.github.io/releases/download/salazki-0.8.6/salazki.zip" }],
+      actions: [{ label: "Играть в браузере", href: "salazki/", main: true }, { label: "Скачать для Windows", href: "https://github.com/Andrei-Igor/Andrei-Igor.github.io/releases/download/salazki-0.8.7/salazki.zip" }],
       about: [
         "Десять дней зимних каникул. Утром тащишь салазки к озеру, а там уже все: Толя, Кнопка, Гена, Валера и Васька, который ничего не боится.",
         "Едешь сидя и толкаешься двумя пиками. Попал в ритм, разогнался. Начал частить, встал. Дальше как пойдёт: вытащить Ваську из полыньи, перелететь торос, взять снежную крепость, поставить фишки против старших, доказать на заставе, что ты свой. А к вечеру позовёт мама.",
@@ -165,6 +165,7 @@ window.SITE = {
   ],
 
   posts: [
+    { date: "2026-12-24", text: "Ускорил «Салазки» в браузере: дальний лес, снег и следы рисуются легче, а озеро выглядит как раньше.", href: "p.html?id=salazki", link: "Открыть" },
     { date: "2026-12-24", text: "«Войнушка» 0.3.2: готов второй день. Пришли, а штаба нет. Следы ведут в тёмный ельник, а там Леший.", href: "p.html?id=voynushka", link: "Открыть" },
     { date: "2026-12-24", text: "Прошлая версия «Войнушки», 0.2: только первый день. Пусть лежит рядом, чтобы было видно, как игра растёт.", href: "https://github.com/Andrei-Igor/Andrei-Igor.github.io/releases/download/voynushka-0.2/voynushka.zip", link: "Скачать" },
     { date: "2026-12-24", text: "Выложил раннюю версию новой игры «Войнушка». Туман, друзья у калитки, палка под ногами и слово «Чур!». Готов первый день: можно построить шалаш и отвоевать Горку у старшиков.", href: "p.html?id=voynushka", link: "Открыть" },
