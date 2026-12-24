@@ -31,7 +31,7 @@ if (window.WebGL2RenderingContext) {
   };
 }
 // Большие файлы лежат на сайте сжатыми кусками (tools\webparts.ps1), здесь склеиваются на лету.
-const PARTS = { 'index.pck': { n: 3, v: '3d3efef0' }, 'index.wasm': { n: 2, v: '2d0edd56' } };
+const PARTS = { 'index.pck': { n: 4, v: '8593a115' }, 'index.wasm': { n: 2, v: '2d0edd56' } };
 if (PARTS) {
   const real = window.fetch.bind(window);
   window.fetch = (u, o) => {
@@ -49,7 +49,7 @@ if (PARTS) {
     return Promise.resolve(new Response(src.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
   };
 }
-const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24971756,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
+const C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28702884,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, T = false;
 const $ = s => document.querySelector(s), msg = t => { $('#msg').textContent = t; };
 const bot = new URLSearchParams(location.search).get('bot');
 C.args = ['--'];
@@ -96,7 +96,7 @@ const start = async () => {
 const miss = Engine.getMissingFeatures({ threads: T });
 if (miss.length) fail(miss.join('; '));
 else {
-  msg(phone ? 'При первом запуске скачается около 32 МБ, лучше через Wi-Fi.' : 'Около 32 МБ при первом запуске.');
+  msg(phone ? 'При первом запуске скачается около 36 МБ, лучше через Wi-Fi.' : 'Около 36 МБ при первом запуске.');
   $('#go').hidden = false; $('#go').onclick = start; if (bot) start();
 }
 </script></body></html>
