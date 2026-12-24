@@ -1,9 +1,10 @@
 /* Всё содержимое сайта. Новая разработка = новая запись в items. Страницы трогать не нужно.
-   Поля записи: id, title, section, type, status, price, date (ГГГГ-ММ-ДД), short, about (абзацы), features,
+   Поля записи: id, seo (название для поиска), title, section, type, status, price, date (ГГГГ-ММ-ДД), short, about (абзацы), features,
    icon, cover, media (картинки и видео), actions (кнопки), tags, stage (только для геологии), facts (свои строки). */
 window.SITE = {
   me: {
     name: "Игорь Афанасьев",
+    seo: "Игорь Афанасьев — игры, инструменты, AutoCAD, ремонт",
     line: "Придумываю и делаю решения: игры, инструменты для работы, AutoCAD, стройки и ремонта. Нашлось нужное — берите.",
     about: [
       "Я работаю геологом, но занимаюсь разным. Сталкиваюсь с задачей или идеей и довожу её до вещи, которой можно пользоваться.",
@@ -16,12 +17,12 @@ window.SITE = {
   },
 
   sections: [
-    { id: "igry", page: "igry.html", title: "Игры", about: "Одни открываются прямо в браузере, другие скачиваются на компьютер." },
-    { id: "geologiya", page: "geologiya.html", title: "Геология", about: "Инструменты и материалы по этапам месторождения: от лицензии до закрытия.",
+    { id: "igry", seo: "Игры в браузере и для Windows — Игорь Афанасьев", page: "igry.html", title: "Игры", about: "Одни открываются прямо в браузере, другие скачиваются на компьютер." },
+    { id: "geologiya", seo: "Геология: расчёты и инструменты — Игорь Афанасьев", page: "geologiya.html", title: "Геология", about: "Инструменты и материалы по этапам месторождения: от лицензии до закрытия.",
       stages: ["Нормативы и стандарты", "Лицензия и недропользование", "Поиски, оценка, разведка", "Запасы и кондиции", "Проектирование", "Планы развития горных работ", "Строительство и вскрытие", "Эксплуатационная геология", "Маркшейдерия и графика", "Переработка руды", "Промышленная безопасность", "Экология и рекультивация", "Отчётность", "Консервация и ликвидация"] },
-    { id: "autocad", page: "autocad.html", title: "AutoCAD", about: "Плагины и скрипты для тех, кто каждый день чертит разрезы и каркасы." },
-    { id: "dom", page: "dom.html", title: "Строительство и ремонт", about: "Расчёты, раскрой, визуализации и файлы для ремонта." },
-    { id: "ii", page: "ii.html", title: "ИИ", about: "Вайб-кодинг и программирование с нейросетью. Почти всё на этом сайте сделано так: беру реальную задачу и собираю инструмент вместе с ИИ." }
+    { id: "autocad", seo: "Плагины и скрипты для AutoCAD — Игорь Афанасьев", page: "autocad.html", title: "AutoCAD", about: "Плагины и скрипты для тех, кто каждый день чертит разрезы и каркасы." },
+    { id: "dom", seo: "Ремонт: расчёты, раскрой, файлы — Игорь Афанасьев", page: "dom.html", title: "Строительство и ремонт", about: "Расчёты, раскрой, визуализации и файлы для ремонта." },
+    { id: "ii", seo: "Инструменты, собранные вместе с ИИ — Игорь Афанасьев", page: "ii.html", title: "ИИ", about: "Вайб-кодинг и программирование с нейросетью. Почти всё на этом сайте сделано так: беру реальную задачу и собираю инструмент вместе с ИИ." }
   ],
 
   types: { game: "Игра", tool: "Онлайн-инструмент", app: "Программа", plugin: "Плагин", file: "Файл", project: "Проект", note: "Заметка" },
@@ -29,7 +30,7 @@ window.SITE = {
 
   items: [
     {
-      id: "krepost", title: "Снежная крепость", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-23",
+      id: "krepost", seo: "Снежная крепость — игра в браузере, бесплатно", title: "Снежная крепость", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-23",
       short: "Набивай формы снегом, трамбуй и ставь блоки друг на друга. Рыхлый рассыплется, плотный выдержит обстрел.",
       icon: "kr-icon.jpg", cover: "kr-cover.jpg",
       media: [
@@ -46,7 +47,7 @@ window.SITE = {
       tags: ["Зима", "Снег", "Головоломка", "Физика"]
     },
     {
-      id: "voynushka", title: "Войнушка", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-24",
+      id: "voynushka", seo: "Войнушка — игра про детство и лес, в браузере", title: "Войнушка", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-24",
       short: "Раннее утро, туман, друзья у калитки: «Пойдёмте в лес!» Поднял палку, крикнул «Чур!», и лес становится полем боя.",
       icon: "voin-icon.jpg", cover: "voin-cover.jpg",
       media: [
@@ -65,7 +66,7 @@ window.SITE = {
       tags: ["Лето", "Лес", "Детство", "3D"]
     },
     {
-      id: "salazki", title: "Салазки", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-24",
+      id: "salazki", seo: "Салазки — зимняя игра в браузере, бесплатно", title: "Салазки", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-24",
       short: "Зимние каникулы, замёрзшее озеро и самодельные салазки. Толкаешься пиками, гоняешь на фишки, греешь варежки у костра.",
       icon: "sal-icon.jpg", cover: "sal-cover.jpg",
       media: [
@@ -83,7 +84,7 @@ window.SITE = {
       tags: ["Зима", "Салазки", "Гонки", "3D"]
     },
     {
-      id: "flatlandiya", title: "Вверх, а не на север", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-22",
+      id: "flatlandiya", seo: "Вверх, а не на север — игра по «Флатландии»", title: "Вверх, а не на север", section: "igry", type: "game", status: "early", price: "Бесплатно", date: "2026-12-22",
       short: "Квадрат из плоского мира узнаёт, что у мира есть ещё одна сторона. Приключение с головоломками, две главы.",
       icon: "flat-icon.png", cover: "flat-cover.jpg",
       media: [
@@ -103,7 +104,7 @@ window.SITE = {
       tags: ["Флатландия", "2D и 3D", "Геометрия"]
     },
     {
-      id: "skolko-listov", title: "Раскрой панелей", section: "dom", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-20",
+      id: "skolko-listov", seo: "Раскрой стеновых панелей онлайн: сколько листов", title: "Раскрой панелей", section: "dom", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-20",
       short: "Сколько листов стеновых панелей нужно на стену с окнами и дверями. Чертёж раскладки, раскрой, клей и отходы.",
       cover: "c-skolko-listov.jpg",
       media: [{ embed: "https://andrei-igor.github.io/skolko-listov/", title: "Калькулятор" }],
@@ -113,7 +114,7 @@ window.SITE = {
       tags: ["Панели", "Раскрой"]
     },
     {
-      id: "komnata", title: "Расчёт комнаты", section: "dom", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
+      id: "komnata", seo: "Расчёт комнаты онлайн: пол, стены, краска", title: "Расчёт комнаты", section: "dom", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "Площадь пола и стен, периметр, напольное покрытие и краска с запасом.",
       cover: "c-komnata.jpg",
       media: [{ embed: "komnata.html", title: "Расчёт" }],
@@ -122,7 +123,7 @@ window.SITE = {
       tags: ["Смета", "Материалы"]
     },
     {
-      id: "list-zamera", title: "Лист замера комнаты", section: "dom", type: "file", status: "ready", price: "Бесплатно", date: "2026-12-22",
+      id: "list-zamera", seo: "Лист замера комнаты: скачать PDF, формат A4", title: "Лист замера комнаты", section: "dom", type: "file", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "PDF на одну страницу A4: стены, проёмы, розетки и сетка для плана. Распечатать и взять на объект.",
       cover: "c-list-zamera.jpg",
       actions: [{ label: "Скачать PDF", href: "list-zamera.pdf", download: "list-zamera.pdf", main: true }],
@@ -130,7 +131,7 @@ window.SITE = {
       tags: ["PDF", "Замер"]
     },
     {
-      id: "interer", title: "Проект интерьера с панелями", section: "dom", type: "project", status: "ready", price: "", date: "2026-12-18",
+      id: "interer", seo: "Проект интерьера с панелями: кухня и гостиная", title: "Проект интерьера с панелями", section: "dom", type: "project", status: "ready", price: "", date: "2026-12-18",
       short: "Визуализация кухни и гостиной: панели, рейки и мрамор по реальным размерам помещения.",
       cover: "dom-1.jpg",
       media: [{ img: "dom-1.jpg", title: "Кухня" }, { img: "dom-2.jpg", title: "Гостиная, день" }, { img: "dom-3.jpg", title: "Зона дивана" }, { img: "dom-4.jpg", title: "Гостиная, вечер" }, { img: "dom-5.jpg", title: "Материалы крупно" }],
@@ -138,7 +139,7 @@ window.SITE = {
       tags: ["3D", "Интерьер"]
     },
     {
-      id: "srednee", title: "Среднее по интервалам", section: "geologiya", stage: "Эксплуатационная геология", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
+      id: "srednee", seo: "Средневзвешенное содержание по интервалам онлайн", title: "Среднее по интервалам", section: "geologiya", stage: "Эксплуатационная геология", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "Средневзвешенное содержание по длинам проб. Можно вставить два столбца из Excel и скачать результат.",
       cover: "c-srednee.jpg",
       media: [{ embed: "srednee.html", title: "Расчёт" }],
@@ -147,7 +148,7 @@ window.SITE = {
       tags: ["Опробование", "Excel"]
     },
     {
-      id: "blok", title: "Руда и металл в блоке", section: "geologiya", stage: "Запасы и кондиции", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
+      id: "blok", seo: "Масса руды и металла в блоке: расчёт онлайн", title: "Руда и металл в блоке", section: "geologiya", stage: "Запасы и кондиции", type: "tool", status: "ready", price: "Бесплатно", date: "2026-12-22",
       short: "Масса руды и металла по площади, мощности, плотности и содержанию.",
       cover: "c-blok.jpg",
       media: [{ embed: "blok.html", title: "Расчёт" }],
